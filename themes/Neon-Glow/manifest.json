@@ -1,0 +1,89 @@
+{
+  "name": "Neon Glow",
+  "id": "neon-glow",
+  "author": "LAZYFROG-KZ",
+  "version": "2.6.0",
+  "description": "Cyberpunk-inspired neon glow theme with pink/cyan accents and dark purple backgrounds",
+  "format_version": "1.0",
+  "preview": "preview.png",
+  
+  "palette": {
+    "frame": {
+      "dark": "#0A0A12",
+      "mid": "#141428",
+      "light": "#1E1E3C",
+      "highlight": "#282850"
+    },
+    "bevel": {
+      "light": "#3A3A6A",
+      "dark": "#050508"
+    },
+    "led": {
+      "background": "#050510",
+      "text": "#00FFFF",
+      "textDim": "#004D4D",
+      "accent": "#00FFFF",
+      "glow": "#00FFFF"
+    },
+    "spectrum": {
+      "low": "#00FFFF",
+      "mid": "#FF00FF",
+      "high": "#FF00AA",
+      "peak": "#FFFFFF"
+    },
+    "button": {
+      "face": "#1A1A3A",
+      "hover": "#2A2A5A",
+      "pressed": "#101020"
+    },
+    "titleBar": {
+      "start": "#1A0020",
+      "mid": "#400050",
+      "end": "#800080",
+      "text": "#FFFFFF"
+    },
+    "playlist": {
+      "background": "#080810",
+      "text": "#00FFFF",
+      "selected": "#1A1A4A",
+      "hover": "#0D0D2A"
+    },
+    "slider": {
+      "track": "#101020",
+      "thumb": "#3A3A6A"
+    }
+  },
+  
+  "fonts": {
+    "main": {
+      "family": "Consolas",
+      "weight": "Bold"
+    },
+    "display": {
+      "family": "Consolas",
+      "weight": "Bold"
+    },
+    "labels": {
+      "family": "Arial",
+      "weight": "Bold"
+    }
+  },
+  
+  "effects": {
+    "ledGlow": {
+      "color": "#00FFFF",
+      "blurRadius": 12,
+      "opacity": 0.9
+    }
+  },
+  
+  "assets": {
+    "playButton": "brushes/play.png",
+    "pauseButton": "brushes/pause.png",
+    "stopButton": "brushes/stop.png",
+    "eqBackground": "brushes/eq-bg.png",
+    "bevelStyle": "neon"
+  },
+  
+  "compatibility": ["PulseDeckPro >= 2026.01"]
+}

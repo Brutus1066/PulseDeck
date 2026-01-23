@@ -1,0 +1,347 @@
+<!-- ============================================================================
+     PulseDeck - WinAmp Classic Theme
+     Author: LAZYFROG-KZ | Website: kindware.dev
+     Description: Authentic WinAmp-inspired visual theme with modern rendering
+     ============================================================================ -->
+<ResourceDictionary 
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:PulseDeck.UI.Controls">
+
+    <!-- ======================================== -->
+    <!-- WinAmp Classic Color Palette -->
+    <!-- ======================================== -->
+    
+    <!-- Main frame colors - dark metallic -->
+    <Color x:Key="FrameDarkColor">#1A1A1A</Color>
+    <Color x:Key="FrameMidColor">#2D2D2D</Color>
+    <Color x:Key="FrameLightColor">#3D3D3D</Color>
+    <Color x:Key="FrameHighlightColor">#4A4A4A</Color>
+    
+    <!-- Bevel colors for 3D effect -->
+    <Color x:Key="BevelLightColor">#5A5A5A</Color>
+    <Color x:Key="BevelDarkColor">#0A0A0A</Color>
+    
+    <!-- LED Display colors - classic green/cyan -->
+    <Color x:Key="LedBackgroundColor">#000000</Color>
+    <Color x:Key="LedTextColor">#00E676</Color>
+    <Color x:Key="LedTextDimColor">#004D26</Color>
+    <Color x:Key="LedAccentColor">#00FF88</Color>
+    <Color x:Key="LedGlowColor">#00E676</Color>
+    
+    <!-- Spectrum/Visualizer colors -->
+    <Color x:Key="SpectrumLowColor">#00E676</Color>
+    <Color x:Key="SpectrumMidColor">#FFEB3B</Color>
+    <Color x:Key="SpectrumHighColor">#FF5722</Color>
+    <Color x:Key="SpectrumPeakColor">#FF0000</Color>
+    
+    <!-- Button colors -->
+    <Color x:Key="ButtonFaceColor">#3A3A3A</Color>
+    <Color x:Key="ButtonHoverColor">#4A4A4A</Color>
+    <Color x:Key="ButtonPressedColor">#2A2A2A</Color>
+    
+    <!-- Title bar - classic WinAmp blue gradient -->
+    <Color x:Key="TitleBarStartColor">#000033</Color>
+    <Color x:Key="TitleBarMidColor">#000066</Color>
+    <Color x:Key="TitleBarEndColor">#0000AA</Color>
+    <Color x:Key="TitleTextColor">#FFFFFF</Color>
+    
+    <!-- Playlist colors -->
+    <Color x:Key="PlaylistBgColor">#0A0A1A</Color>
+    <Color x:Key="PlaylistTextColor">#00E676</Color>
+    <Color x:Key="PlaylistSelectedColor">#000066</Color>
+    <Color x:Key="PlaylistHoverColor">#1A1A3A</Color>
+    
+    <!-- Slider colors -->
+    <Color x:Key="SliderTrackColor">#1A1A1A</Color>
+    <Color x:Key="SliderFillColor">#00E676</Color>
+    <Color x:Key="SliderThumbColor">#4A4A4A</Color>
+
+    <!-- ======================================== -->
+    <!-- Brushes -->
+    <!-- ======================================== -->
+    
+    <!-- Frame brushes -->
+    <SolidColorBrush x:Key="FrameDarkBrush" Color="{StaticResource FrameDarkColor}"/>
+    <SolidColorBrush x:Key="FrameMidBrush" Color="{StaticResource FrameMidColor}"/>
+    <SolidColorBrush x:Key="FrameLightBrush" Color="{StaticResource FrameLightColor}"/>
+    <SolidColorBrush x:Key="BevelLightBrush" Color="{StaticResource BevelLightColor}"/>
+    <SolidColorBrush x:Key="BevelDarkBrush" Color="{StaticResource BevelDarkColor}"/>
+    
+    <!-- LED brushes -->
+    <SolidColorBrush x:Key="LedBackgroundBrush" Color="{StaticResource LedBackgroundColor}"/>
+    <SolidColorBrush x:Key="LedTextBrush" Color="{StaticResource LedTextColor}"/>
+    <SolidColorBrush x:Key="LedAccentBrush" Color="{StaticResource LedAccentColor}"/>
+    <SolidColorBrush x:Key="LedTextDimBrush" Color="{StaticResource LedTextDimColor}"/>
+    
+    <!-- Button brushes -->
+    <SolidColorBrush x:Key="ButtonFaceBrush" Color="{StaticResource ButtonFaceColor}"/>
+    <SolidColorBrush x:Key="ButtonHoverBrush" Color="{StaticResource ButtonHoverColor}"/>
+    <SolidColorBrush x:Key="ButtonPressedBrush" Color="{StaticResource ButtonPressedColor}"/>
+    <SolidColorBrush x:Key="TitleTextBrush" Color="{StaticResource TitleTextColor}"/>
+    
+    <!-- Playlist brushes -->
+    <SolidColorBrush x:Key="PlaylistBgBrush" Color="{StaticResource PlaylistBgColor}"/>
+    <SolidColorBrush x:Key="PlaylistTextBrush" Color="{StaticResource PlaylistTextColor}"/>
+    <SolidColorBrush x:Key="PlaylistSelectedBrush" Color="{StaticResource PlaylistSelectedColor}"/>
+    <SolidColorBrush x:Key="PlaylistHoverBrush" Color="{StaticResource PlaylistHoverColor}"/>
+    
+    <!-- Slider brushes -->
+    <SolidColorBrush x:Key="SliderTrackBrush" Color="{StaticResource SliderTrackColor}"/>
+    <SolidColorBrush x:Key="SliderFillBrush" Color="{StaticResource SliderFillColor}"/>
+    <SolidColorBrush x:Key="SliderThumbBrush" Color="{StaticResource SliderThumbColor}"/>
+    
+    <!-- Spectrum color brushes -->
+    <SolidColorBrush x:Key="SpectrumLowBrush" Color="#00E676"/>
+    <SolidColorBrush x:Key="SpectrumPeakBrush" Color="#FF0000"/>
+
+    <!-- Title bar gradient -->
+    <LinearGradientBrush x:Key="TitleBarGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="{StaticResource TitleBarStartColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource TitleBarMidColor}" Offset="0.5"/>
+        <GradientStop Color="{StaticResource TitleBarEndColor}" Offset="1"/>
+    </LinearGradientBrush>
+    
+    <!-- Metallic frame gradient -->
+    <LinearGradientBrush x:Key="MetallicFrameGradient" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource FrameHighlightColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource FrameMidColor}" Offset="0.1"/>
+        <GradientStop Color="{StaticResource FrameDarkColor}" Offset="0.9"/>
+        <GradientStop Color="#000000" Offset="1"/>
+    </LinearGradientBrush>
+    
+    <!-- Spectrum gradient for visualizer -->
+    <LinearGradientBrush x:Key="SpectrumGradient" StartPoint="0,1" EndPoint="0,0">
+        <GradientStop Color="{StaticResource SpectrumLowColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource SpectrumMidColor}" Offset="0.6"/>
+        <GradientStop Color="{StaticResource SpectrumHighColor}" Offset="0.85"/>
+        <GradientStop Color="{StaticResource SpectrumPeakColor}" Offset="1"/>
+    </LinearGradientBrush>
+    
+    <!-- Slider thumb gradient -->
+    <LinearGradientBrush x:Key="SliderThumbGradient" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource BevelLightColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource SliderThumbColor}" Offset="0.5"/>
+        <GradientStop Color="{StaticResource BevelDarkColor}" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- LED glow effect -->
+    <DropShadowEffect x:Key="LedGlowEffect"
+                      Color="{StaticResource LedGlowColor}"
+                      BlurRadius="8"
+                      ShadowDepth="0"
+                      Opacity="0.8"/>
+
+    <!-- ======================================== -->
+    <!-- Transport Button Style (Small Square) -->
+    <!-- ======================================== -->
+    <Style x:Key="TransportButtonStyle" TargetType="Button">
+        <Setter Property="Width" Value="23"/>
+        <Setter Property="Height" Value="18"/>
+        <Setter Property="Margin" Value="1,0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="FontSize" Value="9"/>
+        <Setter Property="Foreground" Value="{StaticResource LedTextBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="border" 
+                            Background="{StaticResource ButtonFaceBrush}"
+                            BorderThickness="1"
+                            CornerRadius="1">
+                        <Border.BorderBrush>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="{StaticResource BevelLightColor}" Offset="0"/>
+                                <GradientStop Color="{StaticResource BevelDarkColor}" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.BorderBrush>
+                        <ContentPresenter HorizontalAlignment="Center" 
+                                          VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{StaticResource ButtonHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{StaticResource ButtonPressedBrush}"/>
+                            <Setter TargetName="border" Property="BorderBrush">
+                                <Setter.Value>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="{StaticResource BevelDarkColor}" Offset="0"/>
+                                        <GradientStop Color="{StaticResource BevelLightColor}" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    
+    <!-- Large Play Button -->
+    <Style x:Key="PlayButtonStyle" TargetType="Button" BasedOn="{StaticResource TransportButtonStyle}">
+        <Setter Property="Width" Value="28"/>
+    </Style>
+
+    <!-- ======================================== -->
+    <!-- Window Control Button Styles -->
+    <!-- ======================================== -->
+    <Style x:Key="WindowButtonStyle" TargetType="Button">
+        <Setter Property="Width" Value="9"/>
+        <Setter Property="Height" Value="9"/>
+        <Setter Property="Margin" Value="1"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="FontSize" Value="6"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="border" 
+                            Background="{StaticResource ButtonFaceBrush}"
+                            BorderThickness="1"
+                            CornerRadius="0">
+                        <Border.BorderBrush>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="{StaticResource BevelLightColor}" Offset="0"/>
+                                <GradientStop Color="{StaticResource BevelDarkColor}" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.BorderBrush>
+                        <ContentPresenter HorizontalAlignment="Center" 
+                                          VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{StaticResource ButtonHoverBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ======================================== -->
+    <!-- Volume/Seek Slider Style -->
+    <!-- ======================================== -->
+    <Style x:Key="WinAmpSliderStyle" TargetType="Slider">
+        <Setter Property="Height" Value="12"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid>
+                        <!-- Track background with inset border -->
+                        <Border Height="4" 
+                                VerticalAlignment="Center"
+                                Background="{StaticResource SliderTrackBrush}"
+                                BorderThickness="1"
+                                BorderBrush="{StaticResource BevelDarkBrush}"
+                                CornerRadius="1"/>
+                        
+                        <!-- Standard track for thumb -->
+                        <Track x:Name="PART_Track" Margin="6,0">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="Slider.DecreaseLarge" Opacity="0"/>
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="Slider.IncreaseLarge" Opacity="0"/>
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Style>
+                                        <Style TargetType="Thumb">
+                                            <Setter Property="Width" Value="11"/>
+                                            <Setter Property="Height" Value="11"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Thumb">
+                                                        <Border Background="{StaticResource SliderThumbBrush}"
+                                                                BorderThickness="1"
+                                                                CornerRadius="1">
+                                                            <Border.BorderBrush>
+                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                    <GradientStop Color="{StaticResource BevelLightColor}" Offset="0"/>
+                                                                    <GradientStop Color="{StaticResource BevelDarkColor}" Offset="1"/>
+                                                                </LinearGradientBrush>
+                                                            </Border.BorderBrush>
+                                                            <!-- Grip lines -->
+                                                            <Grid>
+                                                                <Rectangle Width="1" Height="5" Fill="{StaticResource BevelDarkBrush}" Margin="0"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </Thumb.Style>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ======================================== -->
+    <!-- Playlist Item Style -->
+    <!-- ======================================== -->
+    <Style x:Key="PlaylistItemStyle" TargetType="ListBoxItem">
+        <Setter Property="Foreground" Value="{StaticResource PlaylistTextBrush}"/>
+        <Setter Property="FontFamily" Value="Consolas"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Padding" Value="4,2"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="border" 
+                            Background="Transparent"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{StaticResource PlaylistSelectedBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{StaticResource PlaylistHoverBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ======================================== -->
+    <!-- LED Text Style -->
+    <!-- ======================================== -->
+    <Style x:Key="LedTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Consolas"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource LedTextBrush}"/>
+        <Setter Property="Effect" Value="{StaticResource LedGlowEffect}"/>
+    </Style>
+    
+    <!-- Dim LED text (for background segments) -->
+    <Style x:Key="LedTextDimStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Consolas"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground">
+            <Setter.Value>
+                <SolidColorBrush Color="{StaticResource LedTextDimColor}"/>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ======================================== -->
+    <!-- Info Label Style -->
+    <!-- ======================================== -->
+    <Style x:Key="InfoLabelStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Arial"/>
+        <Setter Property="FontSize" Value="8"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource LedTextBrush}"/>
+    </Style>
+
+</ResourceDictionary>

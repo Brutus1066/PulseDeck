@@ -1,0 +1,11 @@
+
+{
+  "name": "PulseDeck PRO 2026",
+  "version": "1.0.0",
+  "description": "A WinAmp-inspired desktop audio player for Windows with DJ tools, 10-band EQ, spectrum visualizer, and hot-swappable themes. Created by LAZYFROG-KZ.",
+  "author": "LAZYFROG-KZ",
+  "website": "https://kindware.dev",
+  "repository": "https://github.com/LAZYFROG-KZ/PulseDeck",
+  "license": "MIT",
+  "requestFramePermissions": []
+}

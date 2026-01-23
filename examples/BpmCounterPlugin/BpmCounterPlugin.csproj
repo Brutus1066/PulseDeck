@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- PulseDeck Example Plugin -->
+    <!-- Author: LAZYFROG-KZ | Website: kindware.dev -->
+    <!-- A sample DJ plugin demonstrating the plugin architecture -->
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>PulseDeck.Examples.BpmCounter</RootNamespace>
+    <AssemblyName>PulseDeck.BpmCounter</AssemblyName>
+    <Version>1.0.0</Version>
+    <Authors>LAZYFROG-KZ</Authors>
+    <Company>kindware.dev</Company>
+    <Product>PulseDeck BPM Counter Plugin</Product>
+    <Description>Example plugin that displays BPM information for the current track.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Reference to PulseDeck.Core for plugin contracts -->
+    <ProjectReference Include="..\..\src\PulseDeck.Core\PulseDeck.Core.csproj" />
+  </ItemGroup>
+
+</Project>

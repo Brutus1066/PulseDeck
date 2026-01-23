@@ -1,0 +1,89 @@
+{
+  "name": "Dark Modern",
+  "id": "dark-modern",
+  "author": "LAZYFROG-KZ",
+  "version": "2.6.0",
+  "description": "Clean modern dark theme with blue accents and subtle gradients",
+  "format_version": "1.0",
+  "preview": "preview.png",
+  
+  "palette": {
+    "frame": {
+      "dark": "#121218",
+      "mid": "#1E1E24",
+      "light": "#2A2A32",
+      "highlight": "#363640"
+    },
+    "bevel": {
+      "light": "#404050",
+      "dark": "#08080C"
+    },
+    "led": {
+      "background": "#0A0A10",
+      "text": "#3399FF",
+      "textDim": "#1A4D80",
+      "accent": "#3399FF",
+      "glow": "#3399FF"
+    },
+    "spectrum": {
+      "low": "#3399FF",
+      "mid": "#66CCFF",
+      "high": "#99DDFF",
+      "peak": "#FFFFFF"
+    },
+    "button": {
+      "face": "#252530",
+      "hover": "#353545",
+      "pressed": "#151520"
+    },
+    "titleBar": {
+      "start": "#1A1A24",
+      "mid": "#252532",
+      "end": "#1A1A24",
+      "text": "#FFFFFF"
+    },
+    "playlist": {
+      "background": "#0A0A10",
+      "text": "#3399FF",
+      "selected": "#1A2A40",
+      "hover": "#101820"
+    },
+    "slider": {
+      "track": "#151520",
+      "thumb": "#404050"
+    }
+  },
+  
+  "fonts": {
+    "main": {
+      "family": "Segoe UI",
+      "weight": "SemiBold"
+    },
+    "display": {
+      "family": "Consolas",
+      "weight": "Bold"
+    },
+    "labels": {
+      "family": "Segoe UI",
+      "weight": "Normal"
+    }
+  },
+  
+  "effects": {
+    "ledGlow": {
+      "color": "#3399FF",
+      "blurRadius": 10,
+      "opacity": 0.8
+    }
+  },
+  
+  "assets": {
+    "playButton": "brushes/play.png",
+    "pauseButton": "brushes/pause.png",
+    "stopButton": "brushes/stop.png",
+    "eqBackground": "brushes/eq-bg.png",
+    "bevelStyle": "flat"
+  },
+  
+  "compatibility": ["PulseDeckPro >= 2026.01"]
+}

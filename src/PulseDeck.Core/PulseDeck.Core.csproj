@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- PulseDeck Core Library - Audio engine, services, and models -->
+    <!-- Author: LAZYFROG-KZ | Website: kindware.dev -->
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>PulseDeck.Core</RootNamespace>
+    <AssemblyName>PulseDeck.Core</AssemblyName>
+    <Version>1.0.0</Version>
+    <Authors>LAZYFROG-KZ</Authors>
+    <Company>kindware.dev</Company>
+    <Product>PulseDeck</Product>
+    <Description>Core library for PulseDeck audio player - NAudio wrappers, services, and data models</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- NAudio: Primary audio engine for playback, FFT analysis, and device management -->
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    
+    <!-- NAudio.Vorbis: OGG/Vorbis file support -->
+    <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
+    
+    <!-- TagLibSharp: Audio metadata extraction (ID3, FLAC tags, etc.) -->
+    <PackageReference Include="TagLibSharp" Version="2.3.0" />
+    
+    <!-- SQLite: Fast local database for library indexing -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.0" />
+    
+    <!-- JSON handling for skin configs and settings -->
+    <PackageReference Include="System.Text.Json" Version="8.0.0" />
+    
+    <!-- Dependency Injection abstractions -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.0" />
+    
+    <!-- Logging abstractions -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>

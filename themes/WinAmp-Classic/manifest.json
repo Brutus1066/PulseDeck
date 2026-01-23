@@ -1,0 +1,89 @@
+{
+  "name": "WinAmp Classic",
+  "id": "winamp-classic",
+  "author": "LAZYFROG-KZ",
+  "version": "2.6.0",
+  "description": "Faithful WinAmp 2.x recreation with classic beveled controls and green LED display",
+  "format_version": "1.0",
+  "preview": "preview.png",
+  
+  "palette": {
+    "frame": {
+      "dark": "#1A1A1A",
+      "mid": "#2A2A2A",
+      "light": "#3D3D3D",
+      "highlight": "#4A4A4A"
+    },
+    "bevel": {
+      "light": "#5A5A5A",
+      "dark": "#0A0A0A"
+    },
+    "led": {
+      "background": "#0A1408",
+      "text": "#00FF41",
+      "textDim": "#004D13",
+      "accent": "#00FF41",
+      "glow": "#00FF00"
+    },
+    "spectrum": {
+      "low": "#00FF00",
+      "mid": "#FFFF00",
+      "high": "#FF6600",
+      "peak": "#FF0000"
+    },
+    "button": {
+      "face": "#3A3A3A",
+      "hover": "#4A4A4A",
+      "pressed": "#2A2A2A"
+    },
+    "titleBar": {
+      "start": "#0A1F3A",
+      "mid": "#0A2D4A",
+      "end": "#0A1F3A",
+      "text": "#FFFFFF"
+    },
+    "playlist": {
+      "background": "#0A0A0A",
+      "text": "#00FF41",
+      "selected": "#1A3A1A",
+      "hover": "#0D1F0D"
+    },
+    "slider": {
+      "track": "#1A1A1A",
+      "thumb": "#4A4A4A"
+    }
+  },
+  
+  "fonts": {
+    "main": {
+      "family": "Consolas",
+      "weight": "Bold"
+    },
+    "display": {
+      "family": "Consolas",
+      "weight": "Bold"
+    },
+    "labels": {
+      "family": "Arial",
+      "weight": "Bold"
+    }
+  },
+  
+  "effects": {
+    "ledGlow": {
+      "color": "#00FF00",
+      "blurRadius": 8,
+      "opacity": 0.7
+    }
+  },
+  
+  "assets": {
+    "playButton": "brushes/play.png",
+    "pauseButton": "brushes/pause.png",
+    "stopButton": "brushes/stop.png",
+    "eqBackground": "brushes/eq-bg.png",
+    "bevelStyle": "classic"
+  },
+  
+  "compatibility": ["PulseDeckPro >= 2026.01"]
+}

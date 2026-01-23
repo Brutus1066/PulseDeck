@@ -1,0 +1,30 @@
+<!-- ============================================================================
+     PulseDeck - Application Definition
+     Author: LAZYFROG-KZ | Website: kindware.dev
+     Description: Main application entry point with resource merging
+     ============================================================================ -->
+<Application x:Class="PulseDeck.UI.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Startup="Application_Startup"
+             Exit="Application_Exit"
+             DispatcherUnhandledException="Application_DispatcherUnhandledException">
+    
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Common Control Styles (required for all themes) -->
+                <ResourceDictionary Source="/Themes/CommonStyles.xaml"/>
+                <!-- WinAmp Classic Theme (Primary color palette) -->
+                <ResourceDictionary Source="/Themes/WinAmpClassic.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            
+            <!-- Global converters -->
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+            
+            <!-- Boolean to Opacity converter (for toggle buttons) -->
+            <local:BoolToOpacityConverter x:Key="BoolToOpacity" 
+                                          xmlns:local="clr-namespace:PulseDeck.UI.Converters"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
