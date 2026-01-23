@@ -72,4 +72,4 @@ By contributing, you agree that your contributions will be licensed under the [M
 
 ---
 
-*Questions? Open an issue on [GitHub](https://github.com/LAZYFROG-KZ/PulseDeck).*
+*Questions? Open an issue on [GitHub](https://github.com/Brutus1066/PulseDeck).*

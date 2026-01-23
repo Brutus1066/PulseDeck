@@ -78,7 +78,7 @@ Author: LAZYFROG-KZ | kindware.dev"
 
 ```bash
 # Add the remote origin (replace with your repo URL)
-git remote add origin https://github.com/LAZYFROG-KZ/PulseDeck.git
+git remote add origin https://github.com/Brutus1066/PulseDeck.git
 
 # Verify remote
 git remote -v

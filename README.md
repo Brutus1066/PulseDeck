@@ -104,7 +104,7 @@
 ### One-Command Build & Run
 
 ```bash
-git clone https://github.com/LAZYFROG-KZ/PulseDeck.git
+git clone https://github.com/Brutus1066/PulseDeck.git
 cd PulseDeck/src
 dotnet run --project PulseDeck.UI
 ```
@@ -215,7 +215,7 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 <p align="center">
   <strong>PulseDeck PRO 2026 | LAZYFROG-KZ</strong><br>
-  <a href="https://kindware.dev">kindware.dev</a> • <a href="https://github.com/LAZYFROG-KZ">GitHub</a>
+  <a href="https://kindware.dev">kindware.dev</a> • <a href="https://github.com/Brutus1066/PulseDeck">GitHub</a>
 </p>
 
 <p align="center">

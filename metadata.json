@@ -5,7 +5,7 @@
   "description": "A WinAmp-inspired desktop audio player for Windows with DJ tools, 10-band EQ, spectrum visualizer, and hot-swappable themes. Created by LAZYFROG-KZ.",
   "author": "LAZYFROG-KZ",
   "website": "https://kindware.dev",
-  "repository": "https://github.com/LAZYFROG-KZ/PulseDeck",
+  "repository": "https://github.com/Brutus1066/PulseDeck",
   "license": "MIT",
   "requestFramePermissions": []
 }
