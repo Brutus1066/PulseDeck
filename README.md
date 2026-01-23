@@ -79,18 +79,23 @@
 ## 📸 Screenshots
 
 <p align="center">
-  <img src="docs/assets/screenshot-main-player.png" alt="PulseDeck PRO Main Player" width="500"/>
-  <br><em>PulseDeck PRO - Main Player with EQ & Spectrum Visualizer</em>
+  <img src="docs/assets/screenshot-1.png" alt="PulseDeck PRO - About Dialog" width="600"/>
+  <br><em>PulseDeck PRO v1.0.0 - About Dialog (WinAmp Classic Theme)</em>
 </p>
 
 <p align="center">
-  <img src="docs/assets/screenshot-theme-switch.png" alt="Theme Switching" width="500"/>
-  <br><em>Hot Theme Switching - WinAmp Classic → Neon Glow</em>
+  <img src="docs/assets/screenshot-2.png" alt="PulseDeck PRO - Compact View" width="600"/>
+  <br><em>Compact View with Dev Hub (WinAmp Classic Theme)</em>
 </p>
 
 <p align="center">
-  <img src="docs/assets/screenshot-dj-tools.png" alt="DJ Tools Panel" width="500"/>
-  <br><em>DJ Tools - Pitch Control, A/B Loop, Cue Points</em>
+  <img src="docs/assets/screenshot-3.png" alt="PulseDeck PRO - Neon Glow Theme" width="600"/>
+  <br><em>Neon Glow Theme - EQ & DJ Tools Panel</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshot-4.png" alt="PulseDeck PRO - Dark Modern Theme" width="600"/>
+  <br><em>Dark Modern Theme - Playing ABBA with Full EQ & DJ Controls</em>
 </p>
 
 ---
