@@ -149,6 +149,10 @@ dotnet run --project PulseDeck.UI
 
 **Radio tip:** Paste a stream URL or click **M3U** in the Radio panel to load a local .m3u/.m3u8 file.
 
+### ✅ Portable Release (One‑Click)
+
+If you downloaded the release zip, extract it and run **PulseDeck.exe** from the root folder — no install required.
+
 ---
 
 ## 🎨 Themes
