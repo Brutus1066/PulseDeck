@@ -7,6 +7,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -14,6 +15,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using PulseDeck.Core.Audio;
 using PulseDeck.Core.Models;
+using PulseDeck.Core.Radio;
 using PulseDeck.Core.Services;
 using PulseDeck.UI.Services;
 
@@ -32,7 +34,10 @@ public partial class MainViewModel : ViewModelBase
     private readonly IPlaylistService _playlistService;
     private readonly PulseDeck.UI.Services.IShortcutService _shortcutService;
     private readonly ILocalDocsService _localDocsService;
+    private readonly IRadioService _radioService;
     private readonly DispatcherTimer _uiUpdateTimer;
+    private DateTime _radioSessionStart;
+    private bool _isLoopSeeking;
 
     #endregion
 
@@ -104,7 +109,7 @@ public partial class MainViewModel : ViewModelBase
     /// Display title (scrolling marquee text)
     /// </summary>
     [ObservableProperty]
-    private string _displayTitle = "PulseDeck v1.0.0 - No track loaded";
+    private string _displayTitle = "PulseDeck v1.1.0 - No track loaded";
 
     /// <summary>
     /// Bitrate display (e.g., "320 kbps")
@@ -363,6 +368,76 @@ public partial class MainViewModel : ViewModelBase
     private double _cue4Position;
 
     // ========================================
+    // Radio Streaming Properties
+    // ========================================
+
+    /// <summary>
+    /// Whether the Radio panel is visible
+    /// </summary>
+    [ObservableProperty]
+    private bool _isRadioVisible;
+
+    /// <summary>
+    /// Whether connected to a radio stream
+    /// </summary>
+    [ObservableProperty]
+    private bool _isRadioConnected;
+
+    /// <summary>
+    /// Radio stream URL input
+    /// </summary>
+    [ObservableProperty]
+    private string _radioStreamUrl = "";
+
+    /// <summary>
+    /// Currently playing station info (ICY metadata)
+    /// </summary>
+    [ObservableProperty]
+    private string _radioNowPlaying = "No station";
+
+    /// <summary>
+    /// Current station name
+    /// </summary>
+    [ObservableProperty]
+    private string _radioStationName = "";
+
+    /// <summary>
+    /// Stream buffer level 0-100
+    /// </summary>
+    [ObservableProperty]
+    private int _radioBufferLevel;
+
+    /// <summary>
+    /// Radio connection status message
+    /// </summary>
+    [ObservableProperty]
+    private string _radioStatus = "Disconnected";
+
+    /// <summary>
+    /// Radio signal percentage (0-100)
+    /// </summary>
+    [ObservableProperty]
+    private double _radioSignalPercent;
+
+    /// <summary>
+    /// Radio signal label (Weak/Medium/Strong)
+    /// </summary>
+    [ObservableProperty]
+    private string _radioSignalLabel = "--";
+
+    /// <summary>
+    /// Radio session display (HH:MM:SS)
+    /// </summary>
+    [ObservableProperty]
+    private string _radioSessionDisplay = "0:00";
+
+    /// <summary>
+    /// Favorite radio stations
+    /// </summary>
+    [ObservableProperty]
+    private ObservableCollection<RadioStation> _radioFavorites = new();
+
+    // ========================================
     // Theme Properties
     // ========================================
 
@@ -449,18 +524,21 @@ public partial class MainViewModel : ViewModelBase
     /// <param name="playlistService">Playlist management service</param>
     /// <param name="shortcutService">Desktop shortcut service</param>
     /// <param name="localDocsService">Local documentation service</param>
+    /// <param name="radioService">Internet radio streaming service</param>
     public MainViewModel(
         ILogger<MainViewModel> logger,
         IAudioService audioService,
         IPlaylistService playlistService,
         IShortcutService shortcutService,
-        ILocalDocsService localDocsService)
+        ILocalDocsService localDocsService,
+        IRadioService radioService)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _audioService = audioService ?? throw new ArgumentNullException(nameof(audioService));
         _playlistService = playlistService ?? throw new ArgumentNullException(nameof(playlistService));
         _shortcutService = shortcutService ?? throw new ArgumentNullException(nameof(shortcutService));
         _localDocsService = localDocsService ?? throw new ArgumentNullException(nameof(localDocsService));
+        _radioService = radioService ?? throw new ArgumentNullException(nameof(radioService));
 
         // Subscribe to audio events
         _audioService.PlaybackStateChanged += OnPlaybackStateChanged;
@@ -474,6 +552,10 @@ public partial class MainViewModel : ViewModelBase
         _playlistService.PlaylistChanged += OnPlaylistChanged;
         _playlistService.CurrentTrackChanged += OnCurrentTrackChanged;
 
+        // Subscribe to radio events
+        _radioService.StateChanged += OnRadioStateChanged;
+        _radioService.MetadataReceived += OnRadioMetadataReceived;
+
         // Setup UI update timer for smooth animations
         _uiUpdateTimer = new DispatcherTimer
         {
@@ -481,8 +563,9 @@ public partial class MainViewModel : ViewModelBase
         };
         _uiUpdateTimer.Tick += OnUiUpdateTick;
 
-        // Initialize volume from audio service
+        // Initialize volume from audio service and sync to radio service
         Volume = (int)(_audioService.Volume * 100);
+        _radioService.Volume = _audioService.Volume;
 
         // Populate Dev Hub registries
         ThemeRegistry = new ObservableCollection<DevHubEntry>
@@ -531,6 +614,13 @@ public partial class MainViewModel : ViewModelBase
                 Name = "Spectrum/VU Suite",
                 Author = "PulseDeck Team",
                 Version = "2.6.0",
+                Status = "Built-in"
+            },
+            new()
+            {
+                Name = "Radio Streaming",
+                Author = "PulseDeck Team",
+                Version = "1.1.0",
                 Status = "Built-in"
             }
         };
@@ -644,11 +734,13 @@ public partial class MainViewModel : ViewModelBase
     #region Commands - Volume Control
 
     /// <summary>
-    /// Sets the volume
+    /// Sets the volume for both audio and radio services
     /// </summary>
     partial void OnVolumeChanged(int value)
     {
-        _audioService.Volume = value / 100f;
+        var normalizedVolume = value / 100f;
+        _audioService.Volume = normalizedVolume;
+        _radioService.Volume = normalizedVolume;
     }
 
     /// <summary>
@@ -842,7 +934,7 @@ public partial class MainViewModel : ViewModelBase
         _playlistService.ClearPlaylist();
         RefreshPlaylistDisplay();
         CurrentTrack = null;
-        DisplayTitle = "PulseDeck v1.0.0 - No track loaded";
+        DisplayTitle = "PulseDeck v1.1.0 - No track loaded";
     }
 
     /// <summary>
@@ -859,6 +951,11 @@ public partial class MainViewModel : ViewModelBase
                 await PlayTrackAsync(track);
             }
         }
+    }
+
+    partial void OnPitchAdjustChanged(double value)
+    {
+        _audioService.SetPitchAdjust(value);
     }
 
     /// <summary>
@@ -1151,6 +1248,12 @@ public partial class MainViewModel : ViewModelBase
     private void SetLoopA()
     {
         LoopAPosition = PositionSeconds;
+        if (LoopBPosition > 0 && LoopBPosition <= LoopAPosition)
+        {
+            LoopBPosition = 0;
+            IsLoopEnabled = false;
+            SetStatus("Loop B cleared (B must be after A)");
+        }
         Debug.WriteLine($"[MainViewModel] Loop A set at: {LoopAPosition:F2}s");
     }
 
@@ -1160,7 +1263,22 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void SetLoopB()
     {
+        if (LoopAPosition <= 0)
+        {
+            LoopAPosition = PositionSeconds;
+        }
+
         LoopBPosition = PositionSeconds;
+        if (LoopBPosition > LoopAPosition)
+        {
+            IsLoopEnabled = true;
+        }
+        else
+        {
+            LoopBPosition = 0;
+            IsLoopEnabled = false;
+            SetStatus("Loop B must be after A");
+        }
         Debug.WriteLine($"[MainViewModel] Loop B set at: {LoopBPosition:F2}s");
     }
 
@@ -1252,6 +1370,207 @@ public partial class MainViewModel : ViewModelBase
             Cue3Position = 0;
             Cue4Position = 0;
             Debug.WriteLine($"[MainViewModel] Cue points reset, Cue 1 set at: {Cue1Position:F2}s");
+        }
+    }
+
+    #endregion
+
+    #region Commands - Radio Streaming
+
+    /// <summary>
+    /// Connects to a radio stream URL
+    /// </summary>
+    [RelayCommand]
+    private async Task ConnectRadioAsync()
+    {
+        if (string.IsNullOrWhiteSpace(RadioStreamUrl))
+        {
+            SetStatus("Enter a stream URL");
+            return;
+        }
+
+        Debug.WriteLine($"[MainViewModel] Connecting to radio: {RadioStreamUrl}");
+        SetStatus("Resolving stream...");
+
+        try
+        {
+            // Stop local playback if active
+            if (IsPlaying)
+            {
+                _audioService.Stop();
+            }
+
+            var resolvedUrl = await ResolveRadioStreamUrlAsync(RadioStreamUrl);
+            if (string.IsNullOrWhiteSpace(resolvedUrl))
+            {
+                SetStatus("Invalid or empty M3U playlist");
+                return;
+            }
+
+            RadioStreamUrl = resolvedUrl;
+            SetStatus("Connecting to stream...");
+            await _radioService.ConnectAsync(resolvedUrl);
+
+            // Ensure playback starts immediately for radio streams
+            if (!_audioService.IsPlaying)
+            {
+                _audioService.Play();
+            }
+        }
+        catch (Exception ex)
+        {
+            SetError($"Radio error: {ex.Message}");
+            _logger.LogError(ex, "Failed to connect to radio stream");
+        }
+    }
+
+    private static async Task<string?> ResolveRadioStreamUrlAsync(string input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return null;
+
+        var trimmed = input.Trim();
+        var isHttp = Uri.TryCreate(trimmed, UriKind.Absolute, out var inputUri) &&
+                     (inputUri.Scheme == Uri.UriSchemeHttp || inputUri.Scheme == Uri.UriSchemeHttps);
+
+        var isM3u = trimmed.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase) ||
+                    trimmed.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase);
+
+        if (isHttp && isM3u)
+        {
+            using var http = new HttpClient();
+            var content = await http.GetStringAsync(inputUri);
+            return ExtractFirstStreamUrl(content, inputUri);
+        }
+
+        if (!isHttp && File.Exists(trimmed) && isM3u)
+        {
+            var content = await File.ReadAllTextAsync(trimmed);
+            return ExtractFirstStreamUrl(content, null);
+        }
+
+        return trimmed;
+    }
+
+    private static string? ExtractFirstStreamUrl(string content, Uri? baseUri)
+    {
+        if (string.IsNullOrWhiteSpace(content)) return null;
+
+        using var reader = new StringReader(content);
+        string? line;
+        while ((line = reader.ReadLine()) != null)
+        {
+            var trimmed = line.Trim();
+            if (string.IsNullOrWhiteSpace(trimmed) || trimmed.StartsWith("#", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (Uri.TryCreate(trimmed, UriKind.Absolute, out var absolute))
+            {
+                return absolute.ToString();
+            }
+
+            if (baseUri != null && Uri.TryCreate(baseUri, trimmed, out var combined))
+            {
+                return combined.ToString();
+            }
+
+            return trimmed;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Disconnects from the current radio stream
+    /// </summary>
+    [RelayCommand]
+    private void DisconnectRadio()
+    {
+        Debug.WriteLine("[MainViewModel] Disconnecting from radio");
+        _radioService.Disconnect();
+        RadioNowPlaying = "No station";
+        RadioStationName = "";
+        RadioStatus = "Disconnected";
+        IsRadioConnected = false;
+    }
+
+    /// <summary>
+    /// Browse for a local M3U/M3U8 playlist file
+    /// </summary>
+    [RelayCommand]
+    private void BrowseM3u()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Select M3U Playlist",
+            Filter = "Playlist Files (*.m3u;*.m3u8)|*.m3u;*.m3u8|All Files (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            RadioStreamUrl = dialog.FileName;
+            SetStatus("M3U loaded. Click CONNECT.");
+        }
+    }
+
+    /// <summary>
+    /// Adds current station to favorites
+    /// </summary>
+    [RelayCommand]
+    private void AddRadioFavorite()
+    {
+        if (string.IsNullOrWhiteSpace(RadioStreamUrl)) return;
+
+        var name = string.IsNullOrWhiteSpace(RadioStationName) ? "Custom Station" : RadioStationName;
+        var station = new RadioStation(Guid.NewGuid(), name, RadioStreamUrl);
+        _radioService.AddFavorite(station);
+        RefreshRadioFavorites();
+        SetStatus($"Added {name} to favorites");
+    }
+
+    /// <summary>
+    /// Removes a station from favorites
+    /// </summary>
+    [RelayCommand]
+    private void RemoveRadioFavorite(RadioStation? station)
+    {
+        if (station == null) return;
+        _radioService.RemoveFavorite(station.Id);
+        RefreshRadioFavorites();
+        SetStatus($"Removed {station.Name} from favorites");
+    }
+
+    /// <summary>
+    /// Connects to a favorite station
+    /// </summary>
+    [RelayCommand]
+    private async Task PlayRadioFavoriteAsync(RadioStation? station)
+    {
+        if (station == null) return;
+        RadioStreamUrl = station.StreamUrl;
+        RadioStationName = station.Name;
+        await ConnectRadioAsync();
+    }
+
+    /// <summary>
+    /// Toggles radio panel visibility
+    /// </summary>
+    [RelayCommand]
+    private void ToggleRadio()
+    {
+        IsRadioVisible = !IsRadioVisible;
+        Debug.WriteLine($"[MainViewModel] Radio panel: {(IsRadioVisible ? "visible" : "hidden")}");
+    }
+
+    private void RefreshRadioFavorites()
+    {
+        RadioFavorites.Clear();
+        foreach (var station in _radioService.Favorites)
+        {
+            RadioFavorites.Add(station);
         }
     }
 
@@ -1436,6 +1755,16 @@ public partial class MainViewModel : ViewModelBase
         {
             PositionSeconds = e.Position.TotalSeconds;
             PositionDisplay = FormatTime(e.Position);
+
+            if (IsLoopEnabled && LoopAPosition > 0 && LoopBPosition > 0 && !_isLoopSeeking)
+            {
+                if (PositionSeconds >= LoopBPosition - 0.05)
+                {
+                    _isLoopSeeking = true;
+                    _audioService.Seek(TimeSpan.FromSeconds(LoopAPosition));
+                    _isLoopSeeking = false;
+                }
+            }
         });
     }
 
@@ -1541,6 +1870,82 @@ public partial class MainViewModel : ViewModelBase
             PositionSeconds = _audioService.Position.TotalSeconds;
             PositionDisplay = FormatTime(_audioService.Position);
         }
+
+        if (IsRadioConnected)
+        {
+            if (_radioSessionStart == default)
+            {
+                _radioSessionStart = DateTime.UtcNow;
+            }
+
+            var elapsed = DateTime.UtcNow - _radioSessionStart;
+            RadioSessionDisplay = elapsed.TotalHours >= 1
+                ? elapsed.ToString("h\\:mm\\:ss")
+                : elapsed.ToString("m\\:ss");
+
+            var signal = Math.Clamp((LeftVuLevel + RightVuLevel) / 2.0, 0, 100);
+            RadioSignalPercent = signal;
+            RadioSignalLabel = signal switch
+            {
+                >= 70 => "Strong",
+                >= 35 => "Medium",
+                > 0 => "Weak",
+                _ => "--"
+            };
+        }
+    }
+
+    private void OnRadioStateChanged(object? sender, RadioStateEventArgs e)
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            IsRadioConnected = e.State == RadioState.Playing;
+            RadioBufferLevel = _radioService.BufferLevel;
+
+            RadioStatus = e.State switch
+            {
+                RadioState.Disconnected => "Disconnected",
+                RadioState.Connecting => "Connecting...",
+                RadioState.Buffering => "Buffering...",
+                RadioState.Playing => "Playing",
+                RadioState.Error => $"Error: {e.Message}",
+                _ => "Unknown"
+            };
+
+            if (e.State == RadioState.Playing && _radioService.CurrentStation != null)
+            {
+                RadioStationName = _radioService.CurrentStation.Name;
+                SetStatus($"Radio: {RadioStationName}");
+                _radioSessionStart = DateTime.UtcNow;
+                IsPlaying = true;
+                IsPaused = false;
+            }
+            else if (e.State == RadioState.Error)
+            {
+                SetError(e.Message ?? "Radio connection failed");
+                _radioSessionStart = default;
+                RadioSessionDisplay = "0:00";
+            }
+            else if (e.State == RadioState.Disconnected)
+            {
+                _radioSessionStart = default;
+                RadioSessionDisplay = "0:00";
+                RadioSignalPercent = 0;
+                RadioSignalLabel = "--";
+            }
+        });
+    }
+
+    private void OnRadioMetadataReceived(object? sender, RadioMetadataEventArgs e)
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            RadioNowPlaying = string.IsNullOrEmpty(e.Artist)
+                ? e.Title
+                : $"{e.Artist} - {e.Title}";
+
+            Debug.WriteLine($"[MainViewModel] Radio now playing: {RadioNowPlaying}");
+        });
     }
 
     #endregion
@@ -1563,6 +1968,9 @@ public partial class MainViewModel : ViewModelBase
 
         _playlistService.PlaylistChanged -= OnPlaylistChanged;
         _playlistService.CurrentTrackChanged -= OnCurrentTrackChanged;
+
+        _radioService.StateChanged -= OnRadioStateChanged;
+        _radioService.MetadataReceived -= OnRadioMetadataReceived;
 
         base.Cleanup();
     }

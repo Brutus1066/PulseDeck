@@ -6,6 +6,8 @@
 // ============================================================================
 
 using System.Diagnostics;
+using System.ComponentModel;
+using System.Globalization;
 using System.Reflection;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -27,6 +29,10 @@ public partial class MainWindow : Window
 
     private readonly MainViewModel? _viewModel;
     private bool _isInitialized;
+    private Storyboard? _marqueeStoryboard;
+    private INotifyPropertyChanged? _marqueeViewModel;
+    private bool _marqueeMeasureQueued;
+    private System.Windows.Threading.DispatcherTimer? _marqueeRefreshTimer;
 
     #endregion
 
@@ -40,6 +46,7 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         ConfigureSweepAnimation();
+        ConfigureMarquee();
 
         // Get ViewModel from DataContext (set by DI)
         _viewModel = DataContext as MainViewModel;
@@ -63,6 +70,180 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
 
         Debug.WriteLine("[MainWindow] Window created with ViewModel");
+    }
+
+    private void ConfigureMarquee()
+    {
+        Loaded += (_, _) =>
+        {
+            HookMarqueeEvents();
+            UpdateMarquee();
+            StartMarqueeRefresh();
+        };
+
+        DataContextChanged += (_, _) =>
+        {
+            HookMarqueeEvents();
+            UpdateMarquee();
+        };
+    }
+
+    private void HookMarqueeEvents()
+    {
+        if (MarqueeHost != null)
+        {
+            MarqueeHost.SizeChanged -= MarqueeHost_SizeChanged;
+            MarqueeHost.SizeChanged += MarqueeHost_SizeChanged;
+        }
+
+        if (MarqueeTextPrimary != null)
+        {
+            MarqueeTextPrimary.SizeChanged -= MarqueeText_SizeChanged;
+            MarqueeTextPrimary.SizeChanged += MarqueeText_SizeChanged;
+        }
+
+        if (_marqueeViewModel != null)
+        {
+            _marqueeViewModel.PropertyChanged -= MarqueeViewModel_PropertyChanged;
+        }
+
+        _marqueeViewModel = DataContext as INotifyPropertyChanged;
+        if (_marqueeViewModel != null)
+        {
+            _marqueeViewModel.PropertyChanged += MarqueeViewModel_PropertyChanged;
+        }
+    }
+
+    private void MarqueeHost_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateMarquee();
+    }
+
+    private void MarqueeText_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateMarquee();
+    }
+
+    private void MarqueeViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.DisplayTitle))
+        {
+            Dispatcher.BeginInvoke(UpdateMarquee);
+        }
+    }
+
+    private void StartMarqueeRefresh()
+    {
+        _marqueeRefreshTimer?.Stop();
+        _marqueeRefreshTimer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(2)
+        };
+        _marqueeRefreshTimer.Tick += (_, _) => UpdateMarquee();
+        _marqueeRefreshTimer.Start();
+    }
+
+    private void UpdateMarquee()
+    {
+        if (MarqueeHost == null || MarqueeCanvas == null || MarqueeTextPrimary == null || MarqueeTextSecondary == null)
+        {
+            return;
+        }
+
+        var hostWidth = MarqueeHost.ActualWidth;
+        var textWidth = MarqueeTextPrimary.ActualWidth;
+        var textLength = MarqueeTextPrimary.Text?.Length ?? 0;
+
+        if (hostWidth <= 0 || textWidth <= 0)
+        {
+            if (!_marqueeMeasureQueued)
+            {
+                _marqueeMeasureQueued = true;
+                Dispatcher.BeginInvoke(() =>
+                {
+                    _marqueeMeasureQueued = false;
+                    UpdateMarquee();
+                }, System.Windows.Threading.DispatcherPriority.Loaded);
+            }
+
+            textWidth = MeasureMarqueeTextWidth();
+            if (hostWidth <= 0 || textWidth <= 0)
+            {
+                return;
+            }
+        }
+
+        _marqueeStoryboard?.Stop();
+
+        var shouldScroll = textWidth > hostWidth || textLength > 20;
+        if (!shouldScroll)
+        {
+            if (MarqueeCanvas.RenderTransform is not TranslateTransform idleTransform)
+            {
+                idleTransform = new TranslateTransform();
+                MarqueeCanvas.RenderTransform = idleTransform;
+            }
+
+            idleTransform.X = 0;
+
+            Canvas.SetLeft(MarqueeTextPrimary, 0);
+            Canvas.SetLeft(MarqueeTextSecondary, 0);
+            return;
+        }
+
+        var gap = 40.0;
+        var from = 0.0;
+        var to = -(textWidth + gap);
+        var distance = Math.Abs(to - from);
+        var pixelsPerSecond = 45.0;
+        var duration = TimeSpan.FromSeconds(Math.Max(6.0, distance / pixelsPerSecond));
+
+        if (MarqueeCanvas.RenderTransform is not TranslateTransform transform)
+        {
+            transform = new TranslateTransform();
+            MarqueeCanvas.RenderTransform = transform;
+        }
+
+        Canvas.SetLeft(MarqueeTextPrimary, 0);
+        Canvas.SetLeft(MarqueeTextSecondary, textWidth + gap);
+
+        var animation = new DoubleAnimation(from, to, new Duration(duration))
+        {
+            RepeatBehavior = RepeatBehavior.Forever
+        };
+
+        _marqueeStoryboard = new Storyboard();
+        _marqueeStoryboard.Children.Add(animation);
+        Storyboard.SetTarget(animation, MarqueeCanvas);
+        Storyboard.SetTargetProperty(animation, new PropertyPath("(UIElement.RenderTransform).(TranslateTransform.X)"));
+        _marqueeStoryboard.Begin();
+    }
+
+    private double MeasureMarqueeTextWidth()
+    {
+        if (MarqueeTextPrimary == null)
+        {
+            return 0;
+        }
+
+        var text = MarqueeTextPrimary.Text ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return 0;
+        }
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var formattedText = new FormattedText(
+            text,
+            CultureInfo.CurrentUICulture,
+            System.Windows.FlowDirection.LeftToRight,
+            new Typeface(MarqueeTextPrimary.FontFamily, MarqueeTextPrimary.FontStyle,
+                MarqueeTextPrimary.FontWeight, MarqueeTextPrimary.FontStretch),
+            MarqueeTextPrimary.FontSize,
+            MarqueeTextPrimary.Foreground,
+            dpi.PixelsPerDip);
+
+        return formattedText.WidthIncludingTrailingWhitespace;
     }
 
     /// <summary>
@@ -451,9 +632,16 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 break;
 
-            // R - Cycle repeat mode
+            // R - Cycle repeat mode / Ctrl+R - Toggle Radio
             case Key.R:
-                _viewModel.CycleRepeatModeCommand.Execute(null);
+                if (Keyboard.Modifiers == ModifierKeys.Control)
+                {
+                    _viewModel.IsRadioVisible = !_viewModel.IsRadioVisible;
+                }
+                else
+                {
+                    _viewModel.CycleRepeatModeCommand.Execute(null);
+                }
                 e.Handled = true;
                 break;
 

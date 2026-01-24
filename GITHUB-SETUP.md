@@ -1,7 +1,7 @@
 # 🚀 GitHub Repository Setup Guide
 
 > **Author:** LAZYFROG-KZ | **Website:** kindware.dev  
-> **Version:** 1.0.0 | **Date:** 2026-01-23
+> **Version:** 1.1.0 | **Date:** 2026-01-23
 
 ---
 
@@ -9,10 +9,9 @@
 
 Before pushing to GitHub, verify these items:
 
-- [x] **CHANGELOG.md** - Updated with v1.0.0 release notes
-- [x] **README.md** - Version badge shows v1.0.0
+- [x] **CHANGELOG.md** - Updated with v1.1.0 release notes
+- [x] **README.md** - Version badge shows v1.1.0
 - [x] **LICENSE** - MIT License with correct copyright
-- [x] **CLAUDE.md** - Development guide updated
 - [x] **.gitignore** - Excludes bin/, obj/, node_modules/, user-themes/
 - [x] **metadata.json** - Updated with release info
 - [ ] **Screenshots** - Add to docs/assets/ (optional but recommended)
@@ -45,7 +44,7 @@ Open a terminal in the project folder:
 
 ```bash
 # Navigate to the project folder
-cd "H:\Claude.Ai.Projects\Pulsedeck-engineering-blueprint-v1.0.0-LAZYFROG-KZ"
+cd "H:\Claude.Ai.Projects\Pulsedeck-engineering-blueprint-v1.1.0-LAZYFROG-KZ"
 
 # Initialize git (if not already)
 git init
@@ -58,7 +57,7 @@ git config user.email "your-email@example.com"
 git add .
 
 # Create initial commit
-git commit -m "🎉 Initial release: PulseDeck PRO v1.0.0
+git commit -m "🎉 Initial release: PulseDeck PRO v1.1.0
 
 Features:
 - 10-Band Parametric Equalizer with 13 presets
@@ -96,10 +95,10 @@ After pushing, create a version tag:
 
 ```bash
 # Create annotated tag
-git tag -a v1.0.0 -m "PulseDeck PRO v1.0.0 - Initial Public Release"
+git tag -a v1.1.0 -m "PulseDeck PRO v1.1.0 - Initial Public Release"
 
 # Push the tag
-git push origin v1.0.0
+git push origin v1.1.0
 ```
 
 ---
@@ -109,8 +108,8 @@ git push origin v1.0.0
 ### Via GitHub Web
 
 1. Go to your repo → **Releases** → **Create a new release**
-2. Choose tag: `v1.0.0`
-3. Release title: `PulseDeck PRO v1.0.0 - Initial Release`
+2. Choose tag: `v1.1.0`
+3. Release title: `PulseDeck PRO v1.1.0 - Initial Release`
 4. Description (copy from CHANGELOG.md):
 
 ```markdown

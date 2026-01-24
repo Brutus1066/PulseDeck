@@ -313,4 +313,20 @@ PulseDeck validates themes on load. Common issues:
 
 ---
 
+---
+
+## Design Guidelines
+
+### Goals
+
+PulseDeck themes preserve a WinAmp-era aesthetic with modern readability. Keep beveled edges, LED readouts, and high-contrast accents.
+
+### Contribution Rules
+
+- Preserve the PulseDeck PRO branding and "WinAmp-classic" feel
+- Avoid flat "vibecode" styles; keep bevels, LED glow, metallic frame
+- Test in both light and dark environments
+
+---
+
 *Made with 💚 by LAZYFROG-KZ @ kindware.dev*

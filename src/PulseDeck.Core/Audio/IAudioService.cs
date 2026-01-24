@@ -121,6 +121,14 @@ public interface IAudioService : IDisposable
     Task LoadFileAsync(string filePath, bool autoPlay = true, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Loads and plays a streaming URL (internet radio)
+    /// </summary>
+    /// <param name="url">Stream URL (HTTP/HTTPS)</param>
+    /// <param name="stationName">Display name for the station</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    Task LoadStreamUrlAsync(string url, string stationName = "Internet Radio", CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Starts or resumes playback
     /// </summary>
     void Play();
@@ -139,6 +147,12 @@ public interface IAudioService : IDisposable
     /// Toggles between play and pause
     /// </summary>
     void TogglePlayPause();
+
+    /// <summary>
+    /// Sets pitch/tempo adjustment percentage (-50 to +50)
+    /// </summary>
+    /// <param name="percent">Pitch adjustment percentage</param>
+    void SetPitchAdjust(double percent);
 
     /// <summary>
     /// Seeks to a specific position

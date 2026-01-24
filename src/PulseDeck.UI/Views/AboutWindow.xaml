@@ -93,7 +93,7 @@
                                        HorizontalAlignment="Center"
                                        FontFamily="Consolas"/>
                             <TextBlock x:Name="VersionText"
-                                       Text="Version 1.0.0" 
+                                       Text="Version 1.1.0" 
                                        FontSize="14" 
                                        Foreground="#888888" 
                                        HorizontalAlignment="Center"

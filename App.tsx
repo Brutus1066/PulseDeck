@@ -227,11 +227,11 @@ public class AudioEngine : IAudioEngine {
                <div className="grid md:grid-cols-2 gap-4 text-sm">
                  <div className="space-y-1">
                    <p className="font-bold text-slate-200 underline">Release Artifacts</p>
-                   <ul className="list-disc list-inside text-slate-400">
-                     <li>PulseDeck_v1.0.0_Portable.zip</li>
-                     <li>PulseDeck_v1.0.0_Setup.exe (NSIS)</li>
-                     <li>PulseDeck_v1.0.0_x64.msi</li>
-                   </ul>
+                    <ul className="list-disc list-inside text-slate-400">
+                      <li>PulseDeck_v1.1.0_Portable.zip</li>
+                      <li>PulseDeck_v1.1.0_Setup.exe (NSIS)</li>
+                      <li>PulseDeck_v1.1.0_x64.msi</li>
+                    </ul>
                  </div>
                  <div className="space-y-1">
                    <p className="font-bold text-slate-200 underline">CI/CD Pipeline</p>

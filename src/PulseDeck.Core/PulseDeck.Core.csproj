@@ -9,7 +9,7 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>PulseDeck.Core</RootNamespace>
     <AssemblyName>PulseDeck.Core</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>LAZYFROG-KZ</Authors>
     <Company>kindware.dev</Company>
     <Product>PulseDeck</Product>
@@ -19,6 +19,7 @@
   <ItemGroup>
     <!-- NAudio: Primary audio engine for playback, FFT analysis, and device management -->
     <PackageReference Include="NAudio" Version="2.2.1" />
+
     
     <!-- NAudio.Vorbis: OGG/Vorbis file support -->
     <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />

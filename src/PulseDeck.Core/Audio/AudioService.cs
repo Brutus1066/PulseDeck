@@ -5,8 +5,11 @@
 // ============================================================================
 
 using System.Diagnostics;
+using System.Linq;
+using System.Net.Http;
 using Microsoft.Extensions.Logging;
 using NAudio.Wave;
+using NAudio.Wave.Compression;
 using NAudio.Wave.SampleProviders;
 using PulseDeck.Core.Models;
 
@@ -48,8 +51,20 @@ public class AudioService : IAudioService
     // NAudio components
     private IWavePlayer? _wavePlayer;
     private AudioFileReader? _audioFileReader;
+    private MediaFoundationReader? _streamReader;  // For streaming URLs (legacy)
     private VolumeSampleProvider? _volumeProvider;
     private SampleAggregator? _sampleAggregator;
+    private bool _isStreaming;  // True when playing a stream URL
+    private double _pitchAdjust;
+    
+    // HTTP streaming components
+    private HttpClient? _httpClient;
+    private Stream? _networkStream;
+    private BufferedWaveProvider? _bufferedWaveProvider;
+    private CancellationTokenSource? _streamCts;
+    private IMp3FrameDecompressor? _mp3Decompressor;
+    private TaskCompletionSource<bool>? _streamInitTcs;
+    private bool _streamInitialized;
 
     // Timers and state tracking
     private System.Threading.Timer? _positionTimer;
@@ -236,34 +251,13 @@ public class AudioService : IAudioService
                 // Create audio file reader based on extension
                 _audioFileReader = new AudioFileReader(filePath);
 
-                // Create sample aggregator for FFT
-                _sampleAggregator = new SampleAggregator(_audioFileReader, FftSize);
-                _sampleAggregator.FftCalculated += OnFftCalculated;
-                _sampleAggregator.PerformFFT = true;
-
-                // Create volume provider
-                _volumeProvider = new VolumeSampleProvider(_sampleAggregator)
-                {
-                    Volume = _isMuted ? 0f : _volume
-                };
-
-                // Create wave player
-                _wavePlayer = new WaveOutEvent
-                {
-                    DeviceNumber = SelectedOutputDevice?.DeviceId ?? -1 // -1 = default
-                };
-
-                // Subscribe to events
-                _wavePlayer.PlaybackStopped += OnPlaybackStopped;
-
-                // Initialize player
-                _wavePlayer.Init(_volumeProvider);
+                BuildFilePlaybackChain();
 
                 // Update state
                 _state.Duration = _audioFileReader.TotalTime;
                 _state.Position = TimeSpan.Zero;
-                _state.SampleRate = _audioFileReader.WaveFormat.SampleRate;
-                _state.Channels = _audioFileReader.WaveFormat.Channels;
+                _state.SampleRate = _sampleAggregator?.WaveFormat.SampleRate ?? _audioFileReader.WaveFormat.SampleRate;
+                _state.Channels = _sampleAggregator?.WaveFormat.Channels ?? _audioFileReader.WaveFormat.Channels;
                 _state.Bitrate = (int)(_audioFileReader.Length * 8 / _audioFileReader.TotalTime.TotalSeconds / 1000);
 
                 // If no track set, create one from file
@@ -298,13 +292,251 @@ public class AudioService : IAudioService
     }
 
     /// <summary>
+    /// Loads and plays a streaming URL (internet radio)
+    /// Uses BufferedWaveProvider for reliable HTTP MP3 streaming
+    /// </summary>
+    public async Task LoadStreamUrlAsync(string url, string stationName = "Internet Radio", CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            throw new ArgumentException("URL cannot be empty", nameof(url));
+
+        try
+        {
+            // Stop current playback first
+            Stop();
+
+            // Wait a bit for cleanup
+            await Task.Delay(100, cancellationToken);
+
+            Debug.WriteLine($"[AudioService] Loading stream URL: {url}");
+            _logger.LogInformation("Loading stream URL: {Url}", url);
+
+            _isStreaming = true;
+            _streamInitialized = false;
+            _streamInitTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            
+            // Create a CancellationTokenSource we can cancel on Stop()
+            _streamCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var ct = _streamCts.Token;
+
+            // Create HTTP client
+            _httpClient = new HttpClient();
+            _httpClient.DefaultRequestHeaders.Add("Icy-MetaData", "1");
+            _httpClient.Timeout = TimeSpan.FromSeconds(30);
+
+            Debug.WriteLine("[AudioService] Connecting to stream...");
+            
+            // Get the stream (ResponseHeadersRead for streaming)
+            var response = await _httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+            response.EnsureSuccessStatusCode();
+            
+            Debug.WriteLine($"[AudioService] Connected! Content-Type: {response.Content.Headers.ContentType}");
+
+            var rawStream = await response.Content.ReadAsStreamAsync(ct);
+            var metaInt = TryGetIcyMetaInt(response);
+            _networkStream = metaInt > 0 ? new IcyStream(rawStream, metaInt) : rawStream;
+
+            // Create a track for display
+            _state.CurrentTrack = new Track
+            {
+                Title = stationName,
+                Artist = "Internet Radio",
+                FilePath = url,
+                Duration = TimeSpan.Zero
+            };
+            
+            _state.Duration = TimeSpan.Zero;
+            _state.Position = TimeSpan.Zero;
+
+            // Start the background streaming task
+            _ = StreamMp3DataAsync(_networkStream, ct);
+
+            try
+            {
+                // Wait for stream initialization (first frame decoded)
+                await _streamInitTcs.Task.WaitAsync(TimeSpan.FromSeconds(6), ct);
+
+                // Wait for initial buffer before starting playback
+                Debug.WriteLine("[AudioService] Buffering...");
+                while (_bufferedWaveProvider != null && _bufferedWaveProvider.BufferedDuration.TotalSeconds < 1 && !ct.IsCancellationRequested)
+                {
+                    await Task.Delay(100, ct);
+                }
+
+                Debug.WriteLine($"[AudioService] Buffer ready ({_bufferedWaveProvider?.BufferedDuration.TotalSeconds:F1}s), starting playback...");
+                
+                // Start playback
+                _wavePlayer?.Play();
+                UpdatePlaybackStatus(PlaybackStatus.Playing);
+                
+                Debug.WriteLine($"[AudioService] Stream playing! State: {_wavePlayer?.PlaybackState}");
+                _logger.LogInformation("Stream playing: {Url}", url);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                Debug.WriteLine($"[AudioService] MP3 stream init failed, falling back to MediaFoundationReader: {ex.Message}");
+                _logger.LogWarning(ex, "MP3 stream init failed; attempting MediaFoundationReader fallback.");
+
+                // Cancel MP3 stream task and clean up
+                _streamCts?.Cancel();
+                CleanupCurrentPlayback();
+
+                // Fallback to MediaFoundationReader (handles AAC/MP3 if supported)
+                SetupMediaFoundationStream(url, stationName);
+                Play();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            _isStreaming = false;
+            Debug.WriteLine("[AudioService] Stream loading cancelled");
+        }
+        catch (Exception ex)
+        {
+            _isStreaming = false;
+            _logger.LogError(ex, "Failed to load stream URL: {Url}", url);
+            RaiseError($"Failed to load stream: {ex.Message}", ex, _state.CurrentTrack);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Background task that reads MP3 data from the network stream and feeds the buffer
+    /// </summary>
+    private async Task StreamMp3DataAsync(Stream networkStream, CancellationToken ct)
+    {
+        IMp3FrameDecompressor? decompressor = null;
+        try
+        {
+            Debug.WriteLine("[AudioService] Starting MP3 stream reader...");
+            
+            // Read raw MP3 data and decode it
+            var readBuffer = new byte[16384];
+            
+            while (!ct.IsCancellationRequested)
+            {
+                try
+                {
+                    // Try to read an MP3 frame
+                    var frame = Mp3Frame.LoadFromStream(networkStream);
+                    if (frame == null)
+                    {
+                        // End of stream or error
+                        await Task.Delay(100, ct);
+                        continue;
+                    }
+
+                    // Create decompressor on first frame (to get correct format)
+                    if (decompressor == null)
+                    {
+                        var waveFormat = new Mp3WaveFormat(
+                            frame.SampleRate,
+                            frame.ChannelMode == ChannelMode.Mono ? 1 : 2,
+                            frame.FrameLength,
+                            frame.BitRate);
+                        decompressor = new AcmMp3FrameDecompressor(waveFormat);
+                        _mp3Decompressor = decompressor;
+
+                        var outputFormat = decompressor.OutputFormat;
+
+                        lock (_lockObject)
+                        {
+                            if (!_streamInitialized)
+                            {
+                                _bufferedWaveProvider = new BufferedWaveProvider(outputFormat)
+                                {
+                                    BufferDuration = TimeSpan.FromSeconds(30),
+                                    DiscardOnBufferOverflow = true
+                                };
+
+                                _sampleAggregator = new SampleAggregator(_bufferedWaveProvider.ToSampleProvider(), FftSize);
+                                _sampleAggregator.FftCalculated += OnFftCalculated;
+                                _sampleAggregator.PerformFFT = true;
+
+                                _volumeProvider = new VolumeSampleProvider(_sampleAggregator)
+                                {
+                                    Volume = _isMuted ? 0f : _volume
+                                };
+
+                                _wavePlayer = new WaveOutEvent
+                                {
+                                    DeviceNumber = SelectedOutputDevice?.DeviceId ?? -1
+                                };
+                                _wavePlayer.PlaybackStopped += OnPlaybackStopped;
+                                _wavePlayer.Init(_volumeProvider);
+
+                                _state.SampleRate = outputFormat.SampleRate;
+                                _state.Channels = outputFormat.Channels;
+                                _state.Bitrate = frame.BitRate;
+
+                                _streamInitialized = true;
+                                _streamInitTcs?.TrySetResult(true);
+                            }
+                        }
+
+                        Debug.WriteLine($"[AudioService] MP3 decoder created: {frame.SampleRate}Hz, {frame.ChannelMode}, {frame.BitRate}kbps");
+                    }
+
+                    // Decode the frame
+                    int bytesDecoded = decompressor.DecompressFrame(frame, readBuffer, 0);
+                    
+                    if (bytesDecoded > 0 && _bufferedWaveProvider != null)
+                    {
+                        // Add decoded audio to buffer
+                        _bufferedWaveProvider.AddSamples(readBuffer, 0, bytesDecoded);
+                    }
+                }
+                catch (EndOfStreamException)
+                {
+                    Debug.WriteLine("[AudioService] End of MP3 stream");
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[AudioService] Frame read error: {ex.Message}");
+                    await Task.Delay(100, ct);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Debug.WriteLine("[AudioService] Stream reader cancelled");
+            _streamInitTcs?.TrySetCanceled();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[AudioService] Stream reader error: {ex.Message}");
+            _logger.LogError(ex, "Stream reader error");
+            _streamInitTcs?.TrySetException(ex);
+        }
+        finally
+        {
+            if (decompressor != null)
+            {
+                decompressor.Dispose();
+                if (ReferenceEquals(_mp3Decompressor, decompressor))
+                {
+                    _mp3Decompressor = null;
+                }
+            }
+
+            if (!_streamInitialized)
+            {
+                _streamInitTcs?.TrySetException(new InvalidOperationException("Stream did not provide any decodable audio frames."));
+            }
+            Debug.WriteLine("[AudioService] Stream reader stopped");
+        }
+    }
+
+    /// <summary>
     /// Starts or resumes playback
     /// </summary>
     public void Play()
     {
         lock (_lockObject)
         {
-            if (_wavePlayer == null || _audioFileReader == null)
+            // Check for either file, stream, or buffered provider loaded
+            if (_wavePlayer == null || (_audioFileReader == null && _streamReader == null && _bufferedWaveProvider == null))
             {
                 Debug.WriteLine("[AudioService] WARNING: Cannot play - no audio loaded");
                 _logger.LogWarning("Play called but no audio is loaded");
@@ -315,10 +547,15 @@ public class AudioService : IAudioService
             {
                 _wavePlayer.Play();
                 UpdatePlaybackStatus(PlaybackStatus.Playing);
-                StartPositionTimer();
+                
+                // Only start position timer for files, not streams
+                if (!_isStreaming)
+                {
+                    StartPositionTimer();
+                }
 
                 // DEBUG: Log play
-                Debug.WriteLine($"[AudioService] Playback started at {Position:mm\\:ss}");
+                Debug.WriteLine($"[AudioService] Playback started{(_isStreaming ? " (streaming)" : $" at {Position:mm\\:ss}")}");
                 _logger.LogInformation("Playback started");
             }
             catch (Exception ex)
@@ -411,6 +648,37 @@ public class AudioService : IAudioService
         else
         {
             Play();
+        }
+    }
+
+    /// <summary>
+    /// Sets pitch/tempo adjustment percentage (-50 to +50)
+    /// </summary>
+    public void SetPitchAdjust(double percent)
+    {
+        var clamped = Math.Clamp(percent, -50d, 50d);
+        if (Math.Abs(_pitchAdjust - clamped) < 0.01)
+        {
+            return;
+        }
+
+        _pitchAdjust = clamped;
+
+        if (_audioFileReader == null || _isStreaming)
+        {
+            Debug.WriteLine($"[AudioService] Pitch adjust set to {_pitchAdjust:+#;-#;0}% (no file playback active)");
+            return;
+        }
+
+        Debug.WriteLine($"[AudioService] Pitch adjust set to {_pitchAdjust:+#;-#;0}%");
+        lock (_lockObject)
+        {
+            RebuildFilePlaybackChain();
+            if (_sampleAggregator != null)
+            {
+                _state.SampleRate = _sampleAggregator.WaveFormat.SampleRate;
+                _state.Channels = _sampleAggregator.WaveFormat.Channels;
+            }
         }
     }
 
@@ -670,6 +938,137 @@ public class AudioService : IAudioService
         });
     }
 
+    private void BuildFilePlaybackChain()
+    {
+        CleanupFilePlaybackChain();
+
+        if (_audioFileReader == null)
+        {
+            return;
+        }
+
+        ISampleProvider source = _audioFileReader;
+
+        if (Math.Abs(_pitchAdjust) > 0.01)
+        {
+            var factor = 1.0 + (_pitchAdjust / 100.0);
+            factor = Math.Clamp(factor, 0.5, 1.5);
+
+            var pitchShift = new SmbPitchShiftingSampleProvider(source)
+            {
+                PitchFactor = (float)factor
+            };
+
+            source = pitchShift;
+        }
+
+        _sampleAggregator = new SampleAggregator(source, FftSize);
+        _sampleAggregator.FftCalculated += OnFftCalculated;
+        _sampleAggregator.PerformFFT = true;
+
+        _volumeProvider = new VolumeSampleProvider(_sampleAggregator)
+        {
+            Volume = _isMuted ? 0f : _volume
+        };
+
+        _wavePlayer = new WaveOutEvent
+        {
+            DeviceNumber = SelectedOutputDevice?.DeviceId ?? -1
+        };
+
+        _wavePlayer.PlaybackStopped += OnPlaybackStopped;
+        _wavePlayer.Init(_volumeProvider);
+    }
+
+    private void CleanupFilePlaybackChain()
+    {
+        if (_sampleAggregator != null)
+        {
+            _sampleAggregator.FftCalculated -= OnFftCalculated;
+            _sampleAggregator = null;
+        }
+
+        _volumeProvider = null;
+
+        if (_wavePlayer != null)
+        {
+            _wavePlayer.PlaybackStopped -= OnPlaybackStopped;
+            _wavePlayer.Dispose();
+            _wavePlayer = null;
+        }
+    }
+
+    private void RebuildFilePlaybackChain()
+    {
+        if (_audioFileReader == null)
+        {
+            return;
+        }
+
+        var wasPlaying = _wavePlayer?.PlaybackState == NAudio.Wave.PlaybackState.Playing;
+        var position = _audioFileReader.CurrentTime;
+
+        try
+        {
+            _wavePlayer?.Stop();
+        }
+        catch
+        {
+            // Ignore stop errors during rebuild
+        }
+
+        BuildFilePlaybackChain();
+
+        _audioFileReader.CurrentTime = position;
+
+        if (wasPlaying)
+        {
+            _wavePlayer?.Play();
+            UpdatePlaybackStatus(PlaybackStatus.Playing);
+        }
+    }
+
+    private void SetupMediaFoundationStream(string url, string stationName)
+    {
+        lock (_lockObject)
+        {
+            _isStreaming = true;
+
+            _streamReader = new MediaFoundationReader(url);
+            Debug.WriteLine($"[AudioService] MediaFoundation stream opened. Format: {_streamReader.WaveFormat}");
+
+            _sampleAggregator = new SampleAggregator(_streamReader.ToSampleProvider(), FftSize);
+            _sampleAggregator.FftCalculated += OnFftCalculated;
+            _sampleAggregator.PerformFFT = true;
+
+            _volumeProvider = new VolumeSampleProvider(_sampleAggregator)
+            {
+                Volume = _isMuted ? 0f : _volume
+            };
+
+            _wavePlayer = new WaveOutEvent
+            {
+                DeviceNumber = SelectedOutputDevice?.DeviceId ?? -1
+            };
+            _wavePlayer.PlaybackStopped += OnPlaybackStopped;
+            _wavePlayer.Init(_volumeProvider);
+
+            _state.CurrentTrack = new Track
+            {
+                Title = stationName,
+                Artist = "Internet Radio",
+                FilePath = url,
+                Duration = TimeSpan.Zero
+            };
+
+            _state.Duration = TimeSpan.Zero;
+            _state.Position = TimeSpan.Zero;
+            _state.SampleRate = _streamReader.WaveFormat.SampleRate;
+            _state.Channels = _streamReader.WaveFormat.Channels;
+            _state.Bitrate = 128;
+        }
+    }
+
     /// <summary>
     /// Handles playback stopped event from NAudio
     /// </summary>
@@ -728,26 +1127,38 @@ public class AudioService : IAudioService
         });
     }
 
+    private static int TryGetIcyMetaInt(HttpResponseMessage response)
+    {
+        if (response.Headers.TryGetValues("icy-metaint", out var values))
+        {
+            var value = values.FirstOrDefault();
+            if (int.TryParse(value, out var metaInt))
+            {
+                return metaInt;
+            }
+        }
+
+        return 0;
+    }
+
     /// <summary>
     /// Cleans up current playback resources
     /// </summary>
     private void CleanupCurrentPlayback()
     {
+        // Cancel streaming first
+        if (_streamCts != null)
+        {
+            _streamCts.Cancel();
+            _streamCts.Dispose();
+            _streamCts = null;
+        }
+
+        _streamInitTcs = null;
+        _streamInitialized = false;
+
         // Cleanup in order
-        if (_sampleAggregator != null)
-        {
-            _sampleAggregator.FftCalculated -= OnFftCalculated;
-            _sampleAggregator = null;
-        }
-
-        _volumeProvider = null;
-
-        if (_wavePlayer != null)
-        {
-            _wavePlayer.PlaybackStopped -= OnPlaybackStopped;
-            _wavePlayer.Dispose();
-            _wavePlayer = null;
-        }
+        CleanupFilePlaybackChain();
 
         if (_audioFileReader != null)
         {
@@ -755,8 +1166,135 @@ public class AudioService : IAudioService
             _audioFileReader = null;
         }
 
+        if (_streamReader != null)
+        {
+            _streamReader.Dispose();
+            _streamReader = null;
+        }
+        
+        // Clean up HTTP streaming resources
+        _bufferedWaveProvider = null;
+
+        if (_mp3Decompressor != null)
+        {
+            _mp3Decompressor.Dispose();
+            _mp3Decompressor = null;
+        }
+        
+        if (_networkStream != null)
+        {
+            _networkStream.Dispose();
+            _networkStream = null;
+        }
+        
+        if (_httpClient != null)
+        {
+            _httpClient.Dispose();
+            _httpClient = null;
+        }
+        
+        _isStreaming = false;
+
         // DEBUG: Log cleanup
         Debug.WriteLine("[AudioService] Playback resources cleaned up");
+    }
+
+    private sealed class IcyStream : Stream
+    {
+        private readonly Stream _source;
+        private readonly int _metaInt;
+        private int _bytesUntilMeta;
+
+        public IcyStream(Stream source, int metaInt)
+        {
+            _source = source ?? throw new ArgumentNullException(nameof(source));
+            _metaInt = metaInt;
+            _bytesUntilMeta = metaInt;
+        }
+
+        public override bool CanRead => _source.CanRead;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (_metaInt <= 0)
+            {
+                return _source.Read(buffer, offset, count);
+            }
+
+            int totalRead = 0;
+            while (totalRead < count)
+            {
+                if (_bytesUntilMeta == 0)
+                {
+                    int metaLen = _source.ReadByte();
+                    if (metaLen < 0)
+                    {
+                        break;
+                    }
+
+                    int bytesToSkip = metaLen * 16;
+                    if (bytesToSkip > 0)
+                    {
+                        SkipMetadata(bytesToSkip);
+                    }
+
+                    _bytesUntilMeta = _metaInt;
+                    continue;
+                }
+
+                int toRead = Math.Min(count - totalRead, _bytesUntilMeta);
+                int read = _source.Read(buffer, offset + totalRead, toRead);
+                if (read <= 0)
+                {
+                    break;
+                }
+
+                totalRead += read;
+                _bytesUntilMeta -= read;
+            }
+
+            return totalRead;
+        }
+
+        private void SkipMetadata(int count)
+        {
+            var skipBuffer = new byte[Math.Min(1024, count)];
+            int remaining = count;
+            while (remaining > 0)
+            {
+                int toRead = Math.Min(skipBuffer.Length, remaining);
+                int read = _source.Read(skipBuffer, 0, toRead);
+                if (read <= 0)
+                {
+                    break;
+                }
+
+                remaining -= read;
+            }
+        }
+
+        public override void Flush() => _source.Flush();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _source.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
     }
 
     #endregion

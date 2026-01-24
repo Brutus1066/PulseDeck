@@ -22,7 +22,7 @@
   <img src="https://img.shields.io/badge/.NET-9.0-512BD4?style=flat-square&logo=dotnet" alt=".NET 9.0"/>
   <img src="https://img.shields.io/badge/Platform-Windows-0078D6?style=flat-square&logo=windows" alt="Windows"/>
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License"/>
-  <img src="https://img.shields.io/badge/Release-v1.0.0-blue?style=flat-square" alt="Version 1.0.0"/>
+  <img src="https://img.shields.io/badge/Release-v1.1.0-blue?style=flat-square" alt="Version 1.1.0"/>
   <img src="https://img.shields.io/badge/Author-LAZYFROG--KZ-orange?style=flat-square" alt="Author"/>
 </p>
 
@@ -60,6 +60,20 @@
 - **LED Display** — Retro-style time and track info
 - **Scrolling Marquee** — Classic WinAmp title scrolling
 
+### 📻 Radio Streaming (New in v1.1.0)
+- **Internet Radio** — Connect to Icecast, Shoutcast, and SAM Broadcaster streams
+- **ICY Metadata** — Real-time "Now Playing" display from stream metadata
+- **Station Favorites** — Save and manage your favorite radio stations
+- **Connection Status** — Visual indicator and status messages for stream state
+- **M3U/M3U8 Radio Playlists** — Paste a playlist URL or browse a local M3U/M3U8 file
+- **Auto-Play on Connect** — Streams start playing automatically once connected
+
+### 🔌 Plugin System (New in v1.1.0)
+- **AssemblyLoadContext Isolation** — Plugins load in isolated, collectible contexts
+- **Manifest-based Discovery** — JSON manifest files define plugin metadata
+- **Runtime Enable/Disable** — Toggle plugins without restart
+- **DJ Plugin API** — Build custom DJ tools and extensions
+
 ### 📁 Playlist Management
 - **Drag & Drop** — Add files and folders instantly
 - **M3U/PLS Support** — Import/export playlists
@@ -80,7 +94,7 @@
 
 <p align="center">
   <img src="docs/assets/screenshot-1.png" alt="PulseDeck PRO - About Dialog" width="600"/>
-  <br><em>PulseDeck PRO v1.0.0 - About Dialog (WinAmp Classic Theme)</em>
+  <br><em>PulseDeck PRO v1.1.0 - About Dialog (WinAmp Classic Theme)</em>
 </p>
 
 <p align="center">
@@ -96,6 +110,16 @@
 <p align="center">
   <img src="docs/assets/screenshot-4.png" alt="PulseDeck PRO - Dark Modern Theme" width="600"/>
   <br><em>Dark Modern Theme - Playing ABBA with Full EQ & DJ Controls</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshot-5.png" alt="PulseDeck PRO - Help Menu" width="600"/>
+  <br><em>Help Menu Shown</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshot-6.png" alt="PulseDeck PRO - Radio" width="600"/>
+  <br><em>Radio Streaming Panel (WinAmp Classic Theme)</em>
 </p>
 
 ---
@@ -115,6 +139,8 @@ dotnet run --project PulseDeck.UI
 ```
 
 **Try it out:** Load a track, hit play, and switch themes from the dropdown! 🎶
+
+**Radio tip:** Paste a stream URL or click **M3U** in the Radio panel to load a local .m3u/.m3u8 file.
 
 ---
 
@@ -147,13 +173,17 @@ PulseDeck uses a **JSON-based theme system** — no coding required to create cu
 PulseDeck/
 ├── src/
 │   ├── PulseDeck.Core/          # Audio engine, services, plugin contracts
+│   │   ├── Radio/               # Radio streaming service (v1.1.0)
+│   │   ├── Plugins/             # Plugin loader system (v1.1.0)
+│   │   └── Services/            # Audio, EQ, Playlist services
 │   └── PulseDeck.UI/            # WPF UI, views, controls, XAML themes
+│       └── Themes/              # ThemeLoader, ThemeManifest, XAML themes
 ├── docs/
 │   ├── DEVKIT.md                # Plugin development guide
-│   ├── THEME-FORMAT.md          # Theme JSON specification v1.0
-│   └── THEMES.md                # Theme design guidelines
+│   └── THEME-FORMAT.md          # Theme JSON specification + guidelines
 ├── examples/
 │   └── BpmCounterPlugin/        # Example plugin for developers
+├── plugins/                     # User plugins folder (scanned at startup)
 ├── themes/                      # Built-in JSON theme folders
 │   ├── WinAmp-Classic/
 │   ├── Neon-Glow/
@@ -185,9 +215,8 @@ dotnet run --project PulseDeck.UI
 
 | Resource | Description |
 |----------|-------------|
-| 📦 [Dev Kit Guide](docs/DEVKIT.md) | Plugin contracts, DJ plugin workflow, future plans |
-| 🎨 [Theme Format v1.0](docs/THEME-FORMAT.md) | Complete JSON manifest specification |
-| 📋 [Theme Guidelines](docs/THEMES.md) | Design rules, required keys, contribution tips |
+| 📦 [Dev Kit Guide](docs/DEVKIT.md) | Plugin contracts, workflow, loading architecture |
+| 🎨 [Theme Format v1.0](docs/THEME-FORMAT.md) | JSON manifest specification + design guidelines |
 | 🔌 [Example Plugin](examples/BpmCounterPlugin/) | Sample BPM Counter plugin for developers |
 | 🤝 [Contributing](CONTRIBUTING.md) | How to submit PRs, code style |
 
@@ -198,9 +227,10 @@ dotnet run --project PulseDeck.UI
 We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 **Quick summary:**
-- 🎨 **Themes** — Create and share custom themes
+- 🎨 **Themes** — Create and share custom JSON themes
+- 🔌 **Plugins** — Build DJ tools with the plugin API ([DEVKIT.md](docs/DEVKIT.md))
+- 📻 **Radio Stations** — Submit curated station lists
 - 🐛 **Bug fixes** — PRs welcome for any issues
-- 🔌 **Plugins** — DJ tools and extensions (plugin system coming soon)
 
 ---
 

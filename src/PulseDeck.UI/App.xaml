@@ -25,6 +25,11 @@
             <!-- Boolean to Opacity converter (for toggle buttons) -->
             <local:BoolToOpacityConverter x:Key="BoolToOpacity" 
                                           xmlns:local="clr-namespace:PulseDeck.UI.Converters"/>
+
+            <!-- Multiply converter (for scaling meters) -->
+            <local:MultiplyConverter x:Key="MultiplyConverter"
+                                     Factor="0.25"
+                                     xmlns:local="clr-namespace:PulseDeck.UI.Converters"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

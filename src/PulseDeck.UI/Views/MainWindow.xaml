@@ -36,14 +36,6 @@
         <ResourceDictionary>
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
             
-            <!-- Scrolling Marquee Animation -->
-            <Storyboard x:Key="MarqueeAnimation" RepeatBehavior="Forever">
-                <DoubleAnimation Storyboard.TargetName="MarqueeTransform"
-                                 Storyboard.TargetProperty="X"
-                                 From="0" To="-400"
-                                 Duration="0:0:8"/>
-            </Storyboard>
-            
             <!-- VU Meter Pulse Animation -->
             <Storyboard x:Key="VuPulse" RepeatBehavior="Forever">
                 <DoubleAnimation Storyboard.TargetName="VuGlow"
@@ -83,9 +75,6 @@
     
     <Window.Triggers>
         <EventTrigger RoutedEvent="Window.Loaded">
-            <BeginStoryboard Storyboard="{StaticResource MarqueeAnimation}"/>
-        </EventTrigger>
-        <EventTrigger RoutedEvent="Window.Loaded">
             <BeginStoryboard Storyboard="{StaticResource VuPulse}"/>
         </EventTrigger>
     </Window.Triggers>
@@ -108,6 +97,7 @@
                     <RowDefinition Height="Auto"/>    <!-- Transport Controls -->
                     <RowDefinition Height="Auto"/>    <!-- EQ Panel -->
                     <RowDefinition Height="Auto"/>    <!-- DJ Panel -->
+                    <RowDefinition Height="Auto"/>    <!-- Radio Panel -->
                     <RowDefinition Height="*"/>       <!-- Playlist -->
                     <RowDefinition Height="Auto"/>    <!-- Dev Hub -->
                     <RowDefinition Height="38"/>      <!-- Status Bar -->
@@ -247,19 +237,19 @@
                             
                             <!-- Track Title with Scrolling Marquee -->
                                 <Border Grid.Row="1" Background="{DynamicResource LedBackgroundBrush}"
-                                    BorderThickness="2" BorderBrush="{DynamicResource BevelDarkBrush}"
-                                    Margin="0,4,0,0" ClipToBounds="True">
-                                <Canvas>
-                                    <TextBlock Text="{Binding DisplayTitle}"
-                                               Style="{DynamicResource LedTextStyle}"
-                                               FontSize="14" FontWeight="Bold"
-                                               Canvas.Top="4" Canvas.Left="0">
-                                        <TextBlock.RenderTransform>
-                                            <TranslateTransform x:Name="MarqueeTransform" X="0"/>
-                                        </TextBlock.RenderTransform>
-                                    </TextBlock>
-                                </Canvas>
-                            </Border>
+                                        BorderThickness="2" BorderBrush="{DynamicResource BevelDarkBrush}"
+                                        Margin="0,4,0,0" ClipToBounds="True" x:Name="MarqueeHost">
+                                    <Canvas x:Name="MarqueeCanvas">
+                                        <TextBlock Text="{Binding DisplayTitle}" x:Name="MarqueeTextPrimary"
+                                                   Style="{DynamicResource LedTextStyle}"
+                                                   FontSize="14" FontWeight="Bold"
+                                                   Canvas.Top="4" Canvas.Left="0"/>
+                                        <TextBlock Text="{Binding DisplayTitle}" x:Name="MarqueeTextSecondary"
+                                                   Style="{DynamicResource LedTextStyle}"
+                                                   FontSize="14" FontWeight="Bold"
+                                                   Canvas.Top="4" Canvas.Left="0"/>
+                                    </Canvas>
+                                </Border>
                             
                             <!-- Seek Bar -->
                             <Grid Grid.Row="2" Margin="0,4,0,0">
@@ -385,9 +375,11 @@
                                     CornerRadius="3" Padding="4,2">
                                 <StackPanel Orientation="Horizontal">
                                     <ToggleButton Style="{DynamicResource GlowToggleStyle}" Content="EQ"
-                                                  IsChecked="{Binding IsEqVisible}" ToolTip="Show Equalizer" Width="55"/>
+                                                  IsChecked="{Binding IsEqVisible}" ToolTip="Show Equalizer (E)" Width="55"/>
                                     <ToggleButton Style="{DynamicResource GlowToggleStyle}" Content="DJ"
-                                                  IsChecked="{Binding IsDjVisible}" ToolTip="Show DJ Tools" Width="55"/>
+                                                  IsChecked="{Binding IsDjVisible}" ToolTip="Show DJ Tools (D)" Width="55"/>
+                                    <ToggleButton Style="{DynamicResource GlowToggleStyle}" Content="RADIO"
+                                                  IsChecked="{Binding IsRadioVisible}" ToolTip="Show Radio (Ctrl+R)" Width="64"/>
                                     <ToggleButton Style="{DynamicResource GlowToggleStyle}" Content="SHUFF"
                                                   IsChecked="{Binding IsShuffleEnabled}" ToolTip="Shuffle (F)" Width="64"/>
                                     <Button Width="55" Height="28" Margin="4" FontSize="9" FontWeight="Bold"
@@ -555,7 +547,8 @@
                             <StackPanel HorizontalAlignment="Center">
                                 <TextBlock Text="PITCH" Style="{DynamicResource LedTextStyle}" FontSize="10" HorizontalAlignment="Center"/>
                                 <Slider Orientation="Vertical" Height="60" Width="30" Minimum="-50" Maximum="50"
-                                        Value="{Binding PitchAdjust}" ToolTip="Pitch/Tempo Adjust (%)" Margin="0,8"/>
+                                    Value="{Binding PitchAdjust, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="Pitch/Tempo Adjust (%)" Margin="0,8"/>
                                 <TextBlock Text="{Binding PitchAdjust, StringFormat={}{0:+#;-#;0}%}"
                                            Style="{DynamicResource LedTextStyle}" FontSize="12" HorizontalAlignment="Center"/>
                                 <Button Style="{DynamicResource GlowButtonStyle}" Content="RESET" Width="50" Height="20" FontSize="8"
@@ -621,9 +614,253 @@
                 </Border>
 
                 <!-- ═══════════════════════════════════════════════════════════ -->
+                <!-- RADIO STREAMING PANEL -->
+                <!-- ═══════════════════════════════════════════════════════════ -->
+                <Border Grid.Row="5" Background="{DynamicResource FrameDarkBrush}" Margin="0,6,0,0" Padding="10"
+                        Visibility="{Binding IsRadioVisible, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="200"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Stream URL Input -->
+                        <Border Grid.Column="0" Background="{DynamicResource LedBackgroundBrush}"
+                            BorderThickness="1" BorderBrush="{DynamicResource BevelDarkBrush}"
+                                Margin="2" Padding="8">
+                            <StackPanel>
+                                <TextBlock Text="INTERNET RADIO" Style="{DynamicResource LedTextStyle}" FontSize="10" HorizontalAlignment="Center"/>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0" Text="{Binding RadioStreamUrl, UpdateSourceTrigger=PropertyChanged}"
+                                             Background="{DynamicResource LedBackgroundBrush}"
+                                             Foreground="{DynamicResource LedTextBrush}"
+                                             BorderThickness="1" BorderBrush="{DynamicResource BevelDarkBrush}"
+                                             Padding="4" FontSize="10" VerticalAlignment="Center"
+                                             ToolTip="Enter stream URL or local .m3u/.m3u8 file"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="4,0,0,0">
+                                        <Button Style="{DynamicResource GlowButtonStyle}" Content="CONNECT" Width="70" Height="26"
+                                                Command="{Binding ConnectRadioCommand}" FontSize="9"
+                                                ToolTip="Connect to stream"/>
+                                        <Button Style="{DynamicResource GlowButtonStyle}" Content="M3U" Width="44" Height="26"
+                                            Command="{Binding BrowseM3uCommand}" FontSize="9" Margin="4,0,0,0"
+                                            ToolTip="Browse for a local M3U/M3U8 playlist"/>
+                                        <Button Style="{DynamicResource GlowButtonStyle}" Content="STOP" Width="50" Height="26"
+                                                Command="{Binding DisconnectRadioCommand}" FontSize="9" Margin="4,0,0,0"
+                                                ToolTip="Disconnect"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="#666666"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsRadioConnected}" Value="True">
+                                                        <Setter Property="Fill" Value="#00E676"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock Grid.Column="1" Text="{Binding RadioStatus}"
+                                               Style="{DynamicResource InfoLabelStyle}" FontSize="9" VerticalAlignment="Center"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Now Playing Display -->
+                        <Border Grid.Column="1" Background="{DynamicResource LedBackgroundBrush}"
+                            BorderThickness="1" BorderBrush="{DynamicResource BevelDarkBrush}"
+                                Margin="2" Padding="8">
+                            <StackPanel HorizontalAlignment="Center">
+                                <TextBlock Text="NOW PLAYING" Style="{DynamicResource LedTextStyle}" FontSize="10" HorizontalAlignment="Center"/>
+                                <Border Background="{DynamicResource LedBackgroundBrush}" Margin="0,8,0,0" Padding="8"
+                                        BorderThickness="2" BorderBrush="{DynamicResource BevelDarkBrush}" MinHeight="40">
+                                    <TextBlock Text="{Binding RadioNowPlaying}" Style="{DynamicResource LedTextStyle}"
+                                               FontSize="12" TextWrapping="Wrap" TextAlignment="Center"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Station:" Style="{DynamicResource InfoLabelStyle}" FontSize="8"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding RadioStationName}" Style="{DynamicResource InfoLabelStyle}"
+                                               FontSize="8" Margin="4,0,0,0" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+
+                                <!-- Radio Signal Visuals -->
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Column="0" Text="SIGNAL" Style="{DynamicResource LedTextStyle}" FontSize="9" Margin="0,0,6,0"/>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Height="28">
+                                        <Border Width="10" Margin="2,0" Background="#1A1A1A" BorderBrush="#404040" BorderThickness="1" CornerRadius="1">
+                                            <Rectangle VerticalAlignment="Bottom" Fill="#00E676"
+                                                       Height="{Binding LeftVuLevel, Converter={StaticResource MultiplyConverter}}"/>
+                                        </Border>
+                                        <Border Width="10" Margin="2,0" Background="#1A1A1A" BorderBrush="#404040" BorderThickness="1" CornerRadius="1">
+                                            <Rectangle VerticalAlignment="Bottom" Fill="#00E676"
+                                                       Height="{Binding RightVuLevel, Converter={StaticResource MultiplyConverter}}"/>
+                                        </Border>
+                                        <Border Width="10" Margin="2,0" Background="#1A1A1A" BorderBrush="#404040" BorderThickness="1" CornerRadius="1">
+                                            <Rectangle VerticalAlignment="Bottom" Fill="#00C853"
+                                                       Height="{Binding LeftVuLevel, Converter={StaticResource MultiplyConverter}, ConverterParameter=0.18}"/>
+                                        </Border>
+                                        <Border Width="10" Margin="2,0" Background="#1A1A1A" BorderBrush="#404040" BorderThickness="1" CornerRadius="1">
+                                            <Rectangle VerticalAlignment="Bottom" Fill="#00C853"
+                                                       Height="{Binding RightVuLevel, Converter={StaticResource MultiplyConverter}, ConverterParameter=0.18}"/>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                                        <Ellipse Width="8" Height="8" Margin="0,0,4,0">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="#444444"/>
+                                                    <Setter Property="Opacity" Value="0.5"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsRadioConnected}" Value="True">
+                                                            <Setter Property="Fill" Value="#FF1744"/>
+                                                            <Setter Property="Opacity" Value="1"/>
+                                                            <DataTrigger.EnterActions>
+                                                                <BeginStoryboard>
+                                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.4" To="1" Duration="0:0:0.6"/>
+                                                                    </Storyboard>
+                                                                </BeginStoryboard>
+                                                            </DataTrigger.EnterActions>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <TextBlock Text="ON AIR" Style="{DynamicResource LedTextStyle}" FontSize="9"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Column="0" Text="SIGNAL" Style="{DynamicResource InfoLabelStyle}" FontSize="8" Margin="0,0,6,0"/>
+                                    <Border Grid.Column="1" Height="6" Background="#1A1A1A" BorderBrush="#404040" BorderThickness="1" CornerRadius="2">
+                                        <Rectangle HorizontalAlignment="Left" Fill="#00E676"
+                                                   Width="{Binding RadioSignalPercent, Converter={StaticResource MultiplyConverter}, ConverterParameter=1.2}"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="2" Text="{Binding RadioSignalLabel}" Style="{DynamicResource InfoLabelStyle}" FontSize="8" Margin="6,0,0,0"/>
+                                </Grid>
+
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="LIVE" Style="{DynamicResource InfoLabelStyle}" FontSize="8" Margin="0,0,6,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding RadioSessionDisplay}" Style="{DynamicResource InfoLabelStyle}" FontSize="8"/>
+                                </Grid>
+
+                                <!-- Mini spectrum strip -->
+                                <UniformGrid Margin="0,6,0,0" Rows="1" Columns="16" Height="26">
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[2], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[3], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[4], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[5], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[6], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[7], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[8], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[9], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[10], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[11], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[12], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[13], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[14], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00E676" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[15], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00C853" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[16], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                    <Rectangle Fill="#00C853" Margin="1,0" VerticalAlignment="Bottom"
+                                               Height="{Binding FftData[17], Converter={StaticResource MultiplyConverter}, ConverterParameter=0.4}"/>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Favorites -->
+                        <Border Grid.Column="2" Background="{DynamicResource LedBackgroundBrush}"
+                            BorderThickness="1" BorderBrush="{DynamicResource BevelDarkBrush}"
+                                Margin="2" Padding="8">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock Text="FAVORITES" Style="{DynamicResource LedTextStyle}" FontSize="10"/>
+                                    <Button Style="{DynamicResource GlowButtonStyle}" Content="+" Width="24" Height="20" FontSize="12"
+                                            Command="{Binding AddRadioFavoriteCommand}" DockPanel.Dock="Right"
+                                            ToolTip="Add current station to favorites"/>
+                                </DockPanel>
+                                <ListBox ItemsSource="{Binding RadioFavorites}" Height="60" Margin="0,6,0,0"
+                                         Background="Transparent" BorderThickness="0">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding Name}"
+                                                           Foreground="{DynamicResource LedTextBrush}" FontSize="9"
+                                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                <Button Grid.Column="1" Style="{DynamicResource GlowButtonStyle}"
+                                                        Content="▶" Width="20" Height="18" FontSize="8" Margin="2,0"
+                                                        Command="{Binding DataContext.PlayRadioFavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" ToolTip="Play"/>
+                                                <Button Grid.Column="2" Style="{DynamicResource GlowButtonStyle}"
+                                                        Content="✕" Width="20" Height="18" FontSize="8" Foreground="#FF5252"
+                                                        Command="{Binding DataContext.RemoveRadioFavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" ToolTip="Remove"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- ═══════════════════════════════════════════════════════════ -->
                 <!-- PLAYLIST -->
                 <!-- ═══════════════════════════════════════════════════════════ -->
-                <Border Grid.Row="5" Background="{DynamicResource PlaylistBgBrush}"
+                <Border Grid.Row="6" Background="{DynamicResource PlaylistBgBrush}"
                     BorderThickness="2" BorderBrush="{DynamicResource BevelDarkBrush}"
                     Margin="0,6,0,0" CornerRadius="0,0,4,4">
                     <Grid>
@@ -719,7 +956,7 @@
                 <!-- ═══════════════════════════════════════════════════════════ -->
                 <!-- DEV HUB (THEMES / PLUGINS) -->
                 <!-- ═══════════════════════════════════════════════════════════ -->
-                <Border Grid.Row="6" Background="{DynamicResource FrameDarkBrush}" Margin="0,6,0,0"
+                <Border Grid.Row="7" Background="{DynamicResource FrameDarkBrush}" Margin="0,6,0,0"
                     BorderThickness="2" BorderBrush="{DynamicResource BevelDarkBrush}">
                     <Grid Margin="8">
                         <Grid.ColumnDefinitions>
@@ -857,7 +1094,7 @@
                 <!-- ═══════════════════════════════════════════════════════════ -->
                 <!-- STATUS BAR -->
                 <!-- ═══════════════════════════════════════════════════════════ -->
-                <Border Grid.Row="7" Background="{DynamicResource TitleBarGradient}" Margin="0,6,0,0"
+                <Border Grid.Row="8" Background="{DynamicResource TitleBarGradient}" Margin="0,6,0,0"
                         CornerRadius="0,0,4,4">
                     <Grid Margin="8,0">
                         <Grid.ColumnDefinitions>
@@ -879,7 +1116,7 @@
                 </Border>
                 
                 <!-- Resize Grip -->
-                <ResizeGrip Grid.Row="7" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                <ResizeGrip Grid.Row="8" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                             Cursor="SizeNWSE" Width="16" Height="16"/>
             </Grid>
         </Border>

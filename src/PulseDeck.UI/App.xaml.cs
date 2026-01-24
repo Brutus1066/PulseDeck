@@ -9,6 +9,8 @@ using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using PulseDeck.Core.Audio;
+using PulseDeck.Core.Plugins;
+using PulseDeck.Core.Radio;
 using PulseDeck.Core.Services;
 using PulseDeck.UI.ViewModels;
 using PulseDeck.UI.Views;
@@ -47,7 +49,7 @@ public partial class App : Application
 
         Log.Information("========================================");
         Log.Information("PulseDeck Starting Up");
-        Log.Information("Version: 1.0.0");
+        Log.Information("Version: 1.1.0");
         Log.Information("========================================");
 
         try
@@ -208,6 +210,14 @@ public partial class App : Application
         // Local documentation service (singleton - dev kit / theme docs)
         services.AddSingleton<PulseDeck.UI.Services.ILocalDocsService, PulseDeck.UI.Services.LocalDocsService>();
         Debug.WriteLine("[App] Registered: ILocalDocsService -> LocalDocsService");
+
+        // Radio streaming service (singleton - manages radio stream connections)
+        services.AddSingleton<IRadioService, RadioService>();
+        Debug.WriteLine("[App] Registered: IRadioService -> RadioService");
+
+        // Plugin loader service (singleton - manages DJ plugins)
+        services.AddSingleton<IPluginLoader, PluginLoader>();
+        Debug.WriteLine("[App] Registered: IPluginLoader -> PluginLoader");
 
         // ----------------------------------------
         // Register ViewModels

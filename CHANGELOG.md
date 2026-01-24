@@ -6,6 +6,57 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Radio M3U/M3U8 Support** — Paste a playlist URL or browse a local M3U/M3U8 file for radio streams
+- **Radio M3U Browse Button** — Quick file picker in the Radio panel
+
+### Changed
+- **Radio Stream Playback** — Improved stream initialization and fallback to increase compatibility
+- **Radio Auto-Play** — Automatically starts playback after connect
+
+## [1.1.0] - 2026-01-23
+
+### Radio Streaming & Plugin System Upgrade
+
+PulseDeck v1.1.0 brings internet radio streaming with ICY metadata support and a real plugin loader with AssemblyLoadContext isolation.
+
+### Added
+
+#### Radio Streaming
+- **Internet Radio Support** - Connect to Icecast, Shoutcast, and SAM Broadcaster compatible HTTP streams
+- **ICY Metadata Parsing** - Real-time "Now Playing" display from stream metadata
+- **Radio Favorites** - Save and manage your favorite radio stations
+- **Station Information** - Display station name, genre, and bitrate from ICY headers
+- **Connection Status** - Visual indicator and status messages for stream state
+- **Radio Panel UI** - New collapsible panel with URL input, favorites list, and now playing display
+
+#### Plugin System
+- **Real Plugin Loader** - Scans `/plugins/` folder for plugin manifests
+- **AssemblyLoadContext Isolation** - Plugins load in isolated, collectible contexts for clean unloading
+- **Manifest-based Discovery** - JSON manifest files (`manifest.json`) define plugin metadata
+- **Enable/Disable Support** - Runtime plugin enable/disable without restart
+- **Plugin Events** - Track change notifications to all loaded plugins
+
+### Changed
+- Updated version to 1.1.0 across all projects
+- Added RADIO toggle button to transport controls
+- Added Radio Streaming entry to Dev Hub plugin registry
+
+### Technical
+- New `PulseDeck.Core.Radio` namespace with `IRadioService`, `RadioService`, `IcyMetadataReader`
+- New `RadioStation` model with ICY metadata properties
+- New `PluginLoader`, `PluginLoadContext`, `PluginManifest` classes
+- Extended `MainViewModel` with radio properties and commands
+
+### Documentation
+- Updated docs/DEVKIT.md - Plugin system now fully documented
+- Updated docs/THEME-FORMAT.md - Added design guidelines
+- Updated README.md - v1.1.0 features
+
+---
+
 ## [1.0.0] - 2026-01-23
 
 ### 🎉 Initial Public Release
@@ -63,8 +114,7 @@ PulseDeck PRO 2026 - The Future of Desktop Nostalgia
 - docs/DEVKIT.md - Plugin development guide
 - docs/THEME-FORMAT.md - Theme JSON specification v1.0
 - docs/THEMES.md - Theme design guidelines
-- docs/CONTRIBUTING.md - Contribution guide
-- CONTRIBUTING.md - Quick contribution reference
+- CONTRIBUTING.md - Contribution guide
 - CODE_OF_CONDUCT.md - Community standards
 - SECURITY.md - Security policy
 - LICENSE - MIT License
