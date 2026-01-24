@@ -28,6 +28,13 @@
 
 ---
 
+## ✅ What’s New in v1.1.0 (Quick Summary)
+
+- **Pitch/DJ fixes** — More stable pitch control and DJ tools reliability
+- **Radio streaming** — Internet radio with metadata + favorites
+- **Plugin loading** — Plugin discovery and safe loading pipeline
+- **UI polish** — Updated screenshots and refined visuals
+
 ## ✨ Why PulseDeck?
 
 **PulseDeck PRO | LAZYFROG-KZ** brings back the golden age of desktop music players while embracing modern technology:
