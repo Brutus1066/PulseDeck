@@ -19,6 +19,7 @@
     <Product>PulseDeck</Product>
     <Description>PulseDeck - The Future of Desktop Nostalgia. A high-performance Windows audio player.</Description>
     <ApplicationIcon>Assets\pulsedeck.ico</ApplicationIcon>
+    <Win32Icon>Assets\pulsedeck.ico</Win32Icon>
     <StartupObject>PulseDeck.UI.App</StartupObject>
     
     <!-- Enable High DPI support -->
