@@ -35,6 +35,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly PulseDeck.UI.Services.IShortcutService _shortcutService;
     private readonly ILocalDocsService _localDocsService;
     private readonly IRadioService _radioService;
+    private readonly IThemeService _themeService;
     private readonly DispatcherTimer _uiUpdateTimer;
     private DateTime _radioSessionStart;
     private bool _isLoopSeeking;
@@ -525,13 +526,15 @@ public partial class MainViewModel : ViewModelBase
     /// <param name="shortcutService">Desktop shortcut service</param>
     /// <param name="localDocsService">Local documentation service</param>
     /// <param name="radioService">Internet radio streaming service</param>
+    /// <param name="themeService">Theme service for UI themes</param>
     public MainViewModel(
         ILogger<MainViewModel> logger,
         IAudioService audioService,
         IPlaylistService playlistService,
         IShortcutService shortcutService,
         ILocalDocsService localDocsService,
-        IRadioService radioService)
+        IRadioService radioService,
+        IThemeService themeService)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _audioService = audioService ?? throw new ArgumentNullException(nameof(audioService));
@@ -539,6 +542,7 @@ public partial class MainViewModel : ViewModelBase
         _shortcutService = shortcutService ?? throw new ArgumentNullException(nameof(shortcutService));
         _localDocsService = localDocsService ?? throw new ArgumentNullException(nameof(localDocsService));
         _radioService = radioService ?? throw new ArgumentNullException(nameof(radioService));
+        _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
 
         // Subscribe to audio events
         _audioService.PlaybackStateChanged += OnPlaybackStateChanged;
@@ -566,6 +570,18 @@ public partial class MainViewModel : ViewModelBase
         // Initialize volume from audio service and sync to radio service
         Volume = (int)(_audioService.Volume * 100);
         _radioService.Volume = _audioService.Volume;
+
+        // Sync theme list from ThemeService so UI reflects actual themes
+        AvailableThemes = new ObservableCollection<string>(_themeService.AvailableThemes);
+        if (!string.IsNullOrWhiteSpace(_themeService.CurrentThemeName))
+        {
+            CurrentThemeName = _themeService.CurrentThemeName;
+        }
+
+        _themeService.ThemeChanged += (_, args) =>
+        {
+            CurrentThemeName = args.NewThemeName;
+        };
 
         // Populate Dev Hub registries
         ThemeRegistry = new ObservableCollection<DevHubEntry>

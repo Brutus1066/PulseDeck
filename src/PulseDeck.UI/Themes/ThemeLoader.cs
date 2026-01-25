@@ -78,29 +78,9 @@ public class ThemeLoader
 
         // Determine theme paths - look for themes folder relative to app
         var appDir = AppDomain.CurrentDomain.BaseDirectory;
-        
-        // Try different paths for development vs production
-        _themesBasePath = Path.Combine(appDir, "themes");
-        if (!Directory.Exists(_themesBasePath))
-        {
-            // Development path - go up to repo root /themes/ folder
-            var devPath = Path.GetFullPath(Path.Combine(appDir, "..", "..", "..", "..", "themes"));
-            if (Directory.Exists(devPath))
-            {
-                _themesBasePath = devPath;
-            }
-        }
 
-        _userThemesPath = Path.Combine(appDir, "user-themes");
-        if (!Directory.Exists(_userThemesPath))
-        {
-            // Development path - go up to repo root /user-themes/ folder
-            var devUserPath = Path.GetFullPath(Path.Combine(appDir, "..", "..", "..", "..", "user-themes"));
-            if (Directory.Exists(devUserPath))
-            {
-                _userThemesPath = devUserPath;
-            }
-        }
+        _themesBasePath = ResolveThemePath(appDir, "themes");
+        _userThemesPath = ResolveThemePath(appDir, "user-themes");
         
         Debug.WriteLine($"[ThemeLoader] Themes path: {_themesBasePath}");
         Debug.WriteLine($"[ThemeLoader] User themes path: {_userThemesPath}");
@@ -272,6 +252,32 @@ public class ThemeLoader
     #endregion
 
     #region Private Methods
+
+    private static string ResolveThemePath(string appDir, string folderName)
+    {
+        // 1) Direct child of app directory
+        var direct = Path.Combine(appDir, folderName);
+        if (Directory.Exists(direct))
+        {
+            return direct;
+        }
+
+        // 2) Walk up parents to handle dev vs. publish layouts
+        var current = new DirectoryInfo(appDir);
+        for (var depth = 0; depth < 8 && current != null; depth++)
+        {
+            var candidate = Path.Combine(current.FullName, folderName);
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            current = current.Parent;
+        }
+
+        // 3) Fallback to direct (even if missing) so logs show expected location
+        return direct;
+    }
 
     private void ApplyPaletteColors(ResourceDictionary resources, ThemePalette palette)
     {
