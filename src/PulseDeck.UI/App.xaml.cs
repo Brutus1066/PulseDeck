@@ -12,6 +12,7 @@ using PulseDeck.Core.Audio;
 using PulseDeck.Core.Plugins;
 using PulseDeck.Core.Radio;
 using PulseDeck.Core.Services;
+using PulseDeck.UI.Services;
 using PulseDeck.UI.ViewModels;
 using PulseDeck.UI.Views;
 using Serilog;
@@ -61,6 +62,20 @@ public partial class App : Application
             Services = _serviceProvider;
 
             Log.Debug("DI container configured successfully");
+
+            try
+            {
+                var shortcutService = _serviceProvider.GetRequiredService<IShortcutService>();
+                if (!shortcutService.DesktopShortcutExists())
+                {
+                    shortcutService.CreateDesktopShortcut();
+                    Log.Information("Desktop shortcut created");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Unable to create desktop shortcut");
+            }
 
             // Parse command line arguments
             var args = e.Args;
